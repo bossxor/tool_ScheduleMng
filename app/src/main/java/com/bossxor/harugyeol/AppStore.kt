@@ -56,6 +56,11 @@ class AppStore private constructor(private val file: File, initial: AppData, pri
         _state.value = next
     }
 
+    /** Reads the latest committed snapshot while excluding concurrent writes. Keep readers brief. */
+    internal suspend fun <T> withCurrentData(read: (AppData) -> T): T = mutex.withLock {
+        read(_state.value)
+    }
+
     private val snapshotFile get() = File(file.parentFile, "snapshot.json")
 
     /** 현재 데이터를 내부 스냅샷으로 남기고 새 데이터로 통째로 바꾼다 */

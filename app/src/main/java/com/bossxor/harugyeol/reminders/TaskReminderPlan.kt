@@ -25,4 +25,18 @@ fun taskAlarmPlans(data: AppData, now: Long, zone: ZoneId = ZoneId.systemDefault
 fun matchesTaskAlarm(data: AppData, key: String, at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): TaskAlarmPlan? =
     taskAlarmPlans(data, now, zone, futureOnly = false).firstOrNull { it.key == key && it.at == at && at <= now }
 
+/** Look up just one current alarm slot. Recurrence forecasts and completed history are not scheduled. */
+internal fun currentTaskAlarm(data: AppData, plan: TaskAlarmPlan, zone: ZoneId): TaskAlarmPlan? {
+    val task = data.tasks.firstOrNull { it.id == plan.taskId && it.deletedAt == null && it.completedAt == null } ?: return null
+    if (task.dueDate != plan.date || plan.key != taskAlarmKey(task.id, plan.date, plan.minutesBefore)) return null
+    val reminder = task.reminders.firstOrNull { it.minutesBefore == plan.minutesBefore } ?: return null
+    val due = plan.date.atTime(LocalTime.parse(task.dueTime ?: data.settings.allDayReminderTime)).atZone(zone).toInstant().toEpochMilli()
+    return plan.copy(at = reminder.snoozedUntil ?: (due - reminder.minutesBefore * 60_000L))
+}
+
+internal fun taskForAlarmDelivery(data: AppData, expected: TaskAlarmPlan, zone: ZoneId): Task? =
+    if (currentTaskAlarm(data, expected, zone) != expected) null else data.tasks.firstOrNull { task ->
+        task.id == expected.taskId && task.reminders.any { it.minutesBefore == expected.minutesBefore && it.snoozedUntil == null }
+    }
+
 fun Task.notificationFingerprint(): String = "$dueDate|$dueTime|$title|$note|$completedAt|$deletedAt|$reminders"

@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 
 class TaskActionReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
@@ -50,17 +51,30 @@ fun receiveTaskAlarm(receiver: BroadcastReceiver, ctx: Context, intent: Intent) 
         try {
             val store = (ctx.applicationContext as HarugyeolApp).store
             val now = System.currentTimeMillis()
-            var plan: TaskAlarmPlan? = null
+            val receivedAt = intent.getLongExtra("at", -1)
+            val zone = ZoneId.systemDefault()
+            var delivery: Pair<TaskAlarmPlan, TaskAlarmPlan>? = null
             store.update { current ->
-                val matched = matchesTaskAlarm(current, key, intent.getLongExtra("at", -1), now)
-                plan = matched
-                if (matched == null) current else current.copy(tasks = current.tasks.map { task ->
-                    if (task.id != matched.taskId) task else task.copy(reminders = task.reminders.map { reminder ->
-                        if (reminder.minutesBefore == matched.minutesBefore) reminder.copy(snoozedUntil = null) else reminder
+                val matched = matchesTaskAlarm(current, key, receivedAt, now, zone)
+                if (matched == null) current else {
+                    val next = current.copy(tasks = current.tasks.map { task ->
+                        if (task.id != matched.taskId) task else task.copy(reminders = task.reminders.map { reminder ->
+                            if (reminder.minutesBefore == matched.minutesBefore) reminder.copy(snoozedUntil = null) else reminder
+                        })
                     })
-                })
+                    // A snoozed delivery has now consumed the snooze timestamp. Record the
+                    // canonical reminder slot after clearing it, not the elapsed snooze timestamp.
+                    delivery = currentTaskAlarm(next, matched, zone)?.let { matched to it }
+                    next
+                }
             }
-            plan?.let { p -> store.state.value.tasks.firstOrNull { it.id == p.taskId }?.let { Notifier.postTask(ctx, it, p) } }
+            delivery?.let { (received, expected) ->
+                store.withCurrentData { current ->
+                    taskForAlarmDelivery(current, expected, ZoneId.systemDefault())?.let { task ->
+                        Notifier.postTask(ctx, task, received)
+                    }
+                }
+            }
             ReminderScheduler.rescheduleAll(ctx, store.state.value)
         } catch (_: Exception) { /* 권한 철회·저장 오류가 핵심 기능을 막지 않는다. */ }
         finally { pending.finish() }
