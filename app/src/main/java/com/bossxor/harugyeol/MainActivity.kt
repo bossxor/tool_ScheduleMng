@@ -342,7 +342,9 @@ class MainActivity : ComponentActivity() {
                 var celebration by remember { mutableStateOf(false) }
                 LaunchedEffect(pendingRoute, activeEditor) {
                     if (pendingRoute == null || activeEditor != null) return@LaunchedEffect
-                    lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+                    while (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+                    }
                     when (val route = taskEditor.takeRoute()) {
                         is EditorRoute.OpenTask -> openTaskEditor(route.id, null)
                         is EditorRoute.RecordHabit -> screen = Screen.RecordHabit(route.id, route.date)
