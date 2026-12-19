@@ -71,12 +71,12 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
         }
         try {
             check(targetContext.packageName == "com.bossxor.harugyeol.editorretentionverification")
-            check(scenario in listOf("idle", "pending", "persisted", "new", "old-habit", "route-save", "route-fail-close", "route-fail-retry"))
+            check(scenario in listOf("idle", "pending", "persisted", "new", "old-habit", "old-habit-control", "route-save", "route-fail-close", "route-fail-retry"))
             val isNew = scenario == "new"
             val original = Task("synthetic-rotation", "synthetic stored title", createdAt = 1, updatedAt = 1)
             val draftTitle = "synthetic entered title"
             val routed = scenario.startsWith("route-")
-            val fromHabit = scenario == "old-habit"
+            val fromHabit = scenario == "old-habit" || scenario == "old-habit-control"
             val nextTask = Task("synthetic-next", "synthetic other task", createdAt = 1, updatedAt = 1)
             val today = LocalDate.now()
             val habit = Habit("synthetic-quantity", "synthetic quantity habit", measureType = MeasureType.QUANTITY,
@@ -98,9 +98,15 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
                     text(habit.name) != null && text("${habit.unit} 총량") != null
                 }
                 click("←")
+                waitUntil("quantity form dismissed; habits home and tabs are interactive") {
+                    text("오늘 할 습관") != null && text("설정") != null && text("${habit.unit} 총량") == null
+                }
+                waitForIdleSync()
             }
             if (isNew || fromHabit || scenario == "idle") {
                 click("할 일")
+                waitUntil("task list ready before editing") { text("분류") != null && text("휴지통") != null && text("오늘 할 습관") == null }
+                waitForIdleSync()
                 if (scenario == "idle") {
                     click("받은함")
                     click(original.title)
@@ -169,114 +175,124 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
 
             val second = rotate(first, landscape = true)
             check(owner(second) === editOwner)
-            check(editOwner.session.value === editor && editor.requestId == requestId)
-            waitUntil("retained draft visible in new landscape editor") { text(formTitle) != null && editable(draftTitle) != null }
-
-            if (scenario == "idle" || fromHabit) {
+            if (scenario == "old-habit-control") {
+                // A RED means a real edit existed first and the specific stale quantity route replaced it.
+                waitUntil("known baseline bug reopened the original habit record after rotation") {
+                    editable(draftTitle) == null && editOwner.session.value == null &&
+                        text(habit.name) != null && text("${habit.unit} 총량") != null
+                }
                 check(file.readBytes().contentEquals(before))
-                check(text("저장") != null)
-                if (fromHabit) {
-                    // The old launch extra remains on the Activity, but must not replace this dirty form.
-                    rotate(second, landscape = false)
-                    waitUntil("old habit not replayed across repeated recreation") { editable(draftTitle) != null && text(formTitle) != null }
-                    check(editOwner.session.value === editor && text("${habit.unit} 총량") == null)
-                }
-                result.putString("boundary", if (fromHabit) "OLD_HABIT_LAUNCH_NOT_REPLAYED_OVER_DIRTY_FORM" else "IDLE_RAW_DRAFT_RETAINED_NO_WRITE")
-            } else if (routed) {
-                check(text("저장 중…") != null)
-                val fail = scenario != "route-save"
-                val temp = File(file.parentFile, file.name + ".tmp")
-                if (fail) check(temp.mkdir()) { "Unable to create temporary fixture I/O failure" }
-                releaseWrite.countDown()
-                if (fail) {
-                    waitUntil("real write error retained with the draft") {
-                        text("저장하지 못했어요. 다시 시도해 주세요.") != null && editable(draftTitle) != null
-                    }
-                    check(file.readBytes().contentEquals(before) && editOwner.session.value === editor)
-                    val third = rotate(second, landscape = false)
-                    waitUntil("still in error state before explicit close or retry") {
-                        text("저장하지 못했어요. 다시 시도해 주세요.") != null && editable(draftTitle) != null
-                    }
-                    check(owner(third) === editOwner)
-                    check(temp.delete())
-                    click(if (scenario == "route-fail-close") "←" else "저장")
-                    waitUntil("latest habit route delivered only after deliberate resolution") {
-                        text(habit.name) != null && text("${habit.unit} 총량") != null && editOwner.session.value == null
-                    }
-                    if (scenario == "route-fail-close") check(file.readBytes().contentEquals(before))
-                    else check(AppStore.open(file).state.value.tasks.single { it.id == original.id }.title == draftTitle)
-                    click("←")
-                    rotate(third, landscape = true)
-                    waitUntil("consumed habit notification not replayed after resolution") {
-                        text("설정") != null && text("${habit.unit} 총량") == null && editOwner.session.value == null
-                    }
-                } else {
-                    waitUntil("latest queued task opened after successful write") {
-                        editOwner.session.value?.initial?.id == nextTask.id && editable(nextTask.title) != null
-                    }
-                    val rows = AppStore.open(file).state.value.tasks
-                    check(rows.size == 2 && rows.single { it.id == original.id }.title == draftTitle)
-                    check(rows.single { it.id == nextTask.id } == nextTask)
-                    click("←")
-                    rotate(second, landscape = false)
-                    waitUntil("consumed task notification not replayed") {
-                        editOwner.session.value == null && text("설정") != null && text(formTitle) == null
-                    }
-                }
-                result.putString("boundary", "LATEST_QUEUED_ROUTE_ONLY_AFTER_" + scenario.uppercase())
+                result.putString("boundary", "CONTROL_DIRTY_TASK_REPLACED_BY_OLD_HABIT_ROUTE")
             } else {
-                check(text("저장 중…") != null)
-                click("저장 중…") // a second activation cannot start a second writer
-                if (scenario == "persisted") {
-                    check(AppStore.open(file).state.value.tasks.single().updatedAt == 12345L)
-                    releaseAcknowledgement.complete(Unit)
-                } else {
+                check(editOwner.session.value === editor && editor.requestId == requestId)
+                waitUntil("retained draft visible in new landscape editor") { text(formTitle) != null && editable(draftTitle) != null }
+
+                if (scenario == "idle" || fromHabit) {
                     check(file.readBytes().contentEquals(before))
+                    check(text("저장") != null)
+                    if (fromHabit) {
+                        // The old launch extra remains on the Activity, but must not replace this dirty form.
+                        rotate(second, landscape = false)
+                        waitUntil("old habit not replayed across repeated recreation") { editable(draftTitle) != null && text(formTitle) != null }
+                        check(editOwner.session.value === editor && text("${habit.unit} 총량") == null)
+                    }
+                    result.putString("boundary", if (fromHabit) "OLD_HABIT_LAUNCH_NOT_REPLAYED_OVER_DIRTY_FORM" else "IDLE_RAW_DRAFT_RETAINED_NO_WRITE")
+                } else if (routed) {
+                    check(text("저장 중…") != null)
+                    val fail = scenario != "route-save"
+                    val temp = File(file.parentFile, file.name + ".tmp")
+                    if (fail) check(temp.mkdir()) { "Unable to create temporary fixture I/O failure" }
                     releaseWrite.countDown()
-                }
-                waitUntil("one confirmed completion is consumed by the new Activity") {
-                    editOwner.session.value == null && text(formTitle) == null
-                }
-                val saved = AppStore.open(file).state.value.tasks.single()
-                check(saved.id == if (isNew) requestId else original.id)
-                check(saved.title == draftTitle && (scenario != "persisted" || saved.updatedAt == 12345L))
-                val savedBytes = file.readBytes()
-                if (isNew) {
-                    // A separate, deliberate identical creation remains allowed.
-                    click("＋")
-                    waitUntil("new deliberate editor is visible") { text("할 일 추가") != null }
-                    fillTitle("", draftTitle)
-                    val secondRequestId = requireNotNull(editOwner.session.value).requestId
-                    check(secondRequestId != requestId)
-                    click("저장")
-                    waitUntil("second deliberate task was saved") { editOwner.session.value == null }
-                    val tasks = AppStore.open(file).state.value.tasks
-                    check(tasks.map { it.id }.toSet() == setOf(requestId, secondRequestId))
-                    check(tasks.size == 2 && tasks.all { it.title == draftTitle })
-                    result.putString("boundary", "NEW_ONCE_THROUGH_ROTATION_IDENTICAL_SECOND_INTENT_ALLOWED")
+                    if (fail) {
+                        waitUntil("real write error retained with the draft") {
+                            text("저장하지 못했어요. 다시 시도해 주세요.") != null && editable(draftTitle) != null
+                        }
+                        check(file.readBytes().contentEquals(before) && editOwner.session.value === editor)
+                        val third = rotate(second, landscape = false)
+                        waitUntil("still in error state before explicit close or retry") {
+                            text("저장하지 못했어요. 다시 시도해 주세요.") != null && editable(draftTitle) != null
+                        }
+                        check(owner(third) === editOwner)
+                        check(temp.delete())
+                        click(if (scenario == "route-fail-close") "←" else "저장")
+                        waitUntil("latest habit route delivered only after deliberate resolution") {
+                            text(habit.name) != null && text("${habit.unit} 총량") != null && editOwner.session.value == null
+                        }
+                        if (scenario == "route-fail-close") check(file.readBytes().contentEquals(before))
+                        else check(AppStore.open(file).state.value.tasks.single { it.id == original.id }.title == draftTitle)
+                        click("←")
+                        rotate(third, landscape = true)
+                        waitUntil("consumed habit notification not replayed after resolution") {
+                            text("설정") != null && text("${habit.unit} 총량") == null && editOwner.session.value == null
+                        }
+                    } else {
+                        waitUntil("latest queued task opened after successful write") {
+                            editOwner.session.value?.initial?.id == nextTask.id && editable(nextTask.title) != null
+                        }
+                        val rows = AppStore.open(file).state.value.tasks
+                        check(rows.size == 2 && rows.single { it.id == original.id }.title == draftTitle)
+                        check(rows.single { it.id == nextTask.id } == nextTask)
+                        click("←")
+                        rotate(second, landscape = false)
+                        waitUntil("consumed task notification not replayed") {
+                            editOwner.session.value == null && text("설정") != null && text(formTitle) == null
+                        }
+                    }
+                    result.putString("boundary", "LATEST_QUEUED_ROUTE_ONLY_AFTER_" + scenario.uppercase())
                 } else {
-                    val third = rotate(second, landscape = false)
-                    waitUntil("old launch intent did not re-open the confirmed editor") {
-                        editOwner.session.value == null && text("할 일 편집") == null &&
-                            (text("설정") != null || text("습관") != null)
+                    check(text("저장 중…") != null)
+                    click("저장 중…") // a second activation cannot start a second writer
+                    if (scenario == "persisted") {
+                        check(AppStore.open(file).state.value.tasks.single().updatedAt == 12345L)
+                        releaseAcknowledgement.complete(Unit)
+                    } else {
+                        check(file.readBytes().contentEquals(before))
+                        releaseWrite.countDown()
                     }
-                    check(file.readBytes().contentEquals(savedBytes))
-                    runOnMainSync {
-                        third.startActivity(Intent(third, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("taskId", original.id))
+                    waitUntil("one confirmed completion is consumed by the new Activity") {
+                        editOwner.session.value == null && text(formTitle) == null
                     }
-                    waitUntil("fresh explicit task intent opens the editor") { text("할 일 편집") != null && editable(draftTitle) != null }
-                    val explicit = requireNotNull(editOwner.session.value)
-                    check(explicit.requestId != requestId)
-                    click("←")
-                    waitUntil("fresh explicit editor closed exactly once") { editOwner.session.value == null && text("할 일 편집") == null }
-                    rotate(third, landscape = true)
-                    Thread.sleep(350)
-                    waitForIdleSync()
-                    check(editOwner.session.value == null && text("할 일 편집") == null &&
-                        file.readBytes().contentEquals(savedBytes))
-                    result.putString("boundary", if (scenario == "persisted")
-                        "DURABLE_BEFORE_ACK_RETAINED_AND_CONFIRMED_ONCE" else "BEFORE_WRITE_RETAINED_AND_CONFIRMED_ONCE")
+                    val saved = AppStore.open(file).state.value.tasks.single()
+                    check(saved.id == if (isNew) requestId else original.id)
+                    check(saved.title == draftTitle && (scenario != "persisted" || saved.updatedAt == 12345L))
+                    val savedBytes = file.readBytes()
+                    if (isNew) {
+                        // A separate, deliberate identical creation remains allowed.
+                        click("＋")
+                        waitUntil("new deliberate editor is visible") { text("할 일 추가") != null }
+                        fillTitle("", draftTitle)
+                        val secondRequestId = requireNotNull(editOwner.session.value).requestId
+                        check(secondRequestId != requestId)
+                        click("저장")
+                        waitUntil("second deliberate task was saved") { editOwner.session.value == null }
+                        val tasks = AppStore.open(file).state.value.tasks
+                        check(tasks.map { it.id }.toSet() == setOf(requestId, secondRequestId))
+                        check(tasks.size == 2 && tasks.all { it.title == draftTitle })
+                        result.putString("boundary", "NEW_ONCE_THROUGH_ROTATION_IDENTICAL_SECOND_INTENT_ALLOWED")
+                    } else {
+                        val third = rotate(second, landscape = false)
+                        waitUntil("old launch intent did not re-open the confirmed editor") {
+                            editOwner.session.value == null && text("할 일 편집") == null &&
+                                (text("설정") != null || text("습관") != null)
+                        }
+                        check(file.readBytes().contentEquals(savedBytes))
+                        runOnMainSync {
+                            third.startActivity(Intent(third, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("taskId", original.id))
+                        }
+                        waitUntil("fresh explicit task intent opens the editor") { text("할 일 편집") != null && editable(draftTitle) != null }
+                        val explicit = requireNotNull(editOwner.session.value)
+                        check(explicit.requestId != requestId)
+                        click("←")
+                        waitUntil("fresh explicit editor closed exactly once") { editOwner.session.value == null && text("할 일 편집") == null }
+                        rotate(third, landscape = true)
+                        Thread.sleep(350)
+                        waitForIdleSync()
+                        check(editOwner.session.value == null && text("할 일 편집") == null &&
+                            file.readBytes().contentEquals(savedBytes))
+                        result.putString("boundary", if (scenario == "persisted")
+                            "DURABLE_BEFORE_ACK_RETAINED_AND_CONFIRMED_ONCE" else "BEFORE_WRITE_RETAINED_AND_CONFIRMED_ONCE")
+                    }
                 }
             }
 
@@ -345,11 +361,12 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
     }
 
     private fun click(value: String) {
-        waitUntil("visible button $value") { text(value) != null }
-        var current = text(value)
-        while (current != null && !current.isClickable) current = current.parent
-        check(requireNotNull(current).performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-            "Button $value did not activate"
+        // The accessibility tree may be replaced after a real navigation or rotation.
+        // Retry only ACTION_CLICK=false (which did not enqueue an activation) on a fresh node.
+        waitUntil("clickable, active button $value") {
+            var current = text(value)
+            while (current != null && !current.isClickable) current = current.parent
+            current?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         }
     }
 

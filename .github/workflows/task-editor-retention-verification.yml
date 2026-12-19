@@ -11,10 +11,18 @@ jobs:
   android-13:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        control: [candidate, previous-code]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select only baseline app tree for the negative control
+        if: matrix.control == 'previous-code'
+        run: git restore --source=208a875d9c6cf17e6bb8e3d9afd25de502f9a812 --worktree -- app
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -39,4 +47,4 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_5
-          script: bash verification/task-editor-retention/all.sh
+          script: bash verification/task-editor-retention/select.sh ${{ matrix.control }}

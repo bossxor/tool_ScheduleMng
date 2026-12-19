@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 scenario="${1:?expected retention scenario}"
-case "$scenario" in idle|new|pending|persisted|old-habit|route-save|route-fail-close|route-fail-retry) ;; *) exit 2;; esac
+case "$scenario" in idle|new|pending|persisted|old-habit|old-habit-control|route-save|route-fail-close|route-fail-retry) ;; *) exit 2;; esac
 package=com.bossxor.harugyeol.editorretentionverification
 apk=build/task-editor-retention/app-artifacts/outputs/apk/debug/app-debug.apk
 serial="${ANDROID_SERIAL:-}"
