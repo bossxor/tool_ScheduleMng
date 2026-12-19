@@ -1,0 +1,12 @@
+gradle.beforeProject { p ->
+    p.pluginManager.withPlugin('com.android.application') {
+        def android = p.extensions.getByName('android')
+        p.extensions.getByName('androidComponents').finalizeDsl { dsl ->
+            dsl.defaultConfig.applicationId = 'com.bossxor.harugyeol.editorretentionverification'
+        }
+        def projectRoot = p.rootDir
+        android.sourceSets.getByName('debug').kotlin.srcDir(new File(projectRoot, 'verification/task-editor-retention/android-src'))
+        android.sourceSets.getByName('debug').manifest.srcFile(new File(projectRoot, 'verification/task-editor-retention/AndroidManifest.xml'))
+        p.layout.buildDirectory.set(new File(projectRoot, 'build/task-editor-retention/app-artifacts'))
+    }
+}

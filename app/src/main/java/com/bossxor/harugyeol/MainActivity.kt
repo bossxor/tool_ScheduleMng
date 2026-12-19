@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.bossxor.harugyeol.backup.Backup
 import com.bossxor.harugyeol.backup.BackupException
@@ -77,7 +79,8 @@ import com.bossxor.harugyeol.task.deleteTaskList
 import com.bossxor.harugyeol.task.saveTaskTag
 import com.bossxor.harugyeol.task.deleteTaskTag
 import com.bossxor.harugyeol.task.Task
-import com.bossxor.harugyeol.task.saveTask
+import com.bossxor.harugyeol.task.TaskEditorSave
+import com.bossxor.harugyeol.task.commitEditorTask
 import com.bossxor.harugyeol.task.undoTaskCompletion
 import com.bossxor.harugyeol.task.addTask
 import com.bossxor.harugyeol.task.deleteTask
@@ -115,6 +118,7 @@ import com.bossxor.harugyeol.ui.TimerScreen
 import com.bossxor.harugyeol.ui.TrashScreen
 import com.bossxor.harugyeol.update.Updater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -142,6 +146,7 @@ sealed interface Screen {
 private val tabs = listOf("습관" to 0, "할 일" to 1, "캘린더" to 2, "설정" to 3)
 
 class MainActivity : ComponentActivity() {
+    private val taskEditorModel: TaskEditorViewModel by viewModels()
     private val today = mutableStateOf(LocalDate.now())
     private val notificationsAllowed = mutableStateOf(true)
     private val pendingRestore = mutableStateOf<AppData?>(null)
@@ -260,7 +265,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        taskToOpen.value = intent.getStringExtra("taskId")
+        taskToOpen.value = taskEditorModel.takeInitialTaskIntent(intent.getStringExtra("taskId"))
         recordToOpen.value = intent.getStringExtra(Notifier.EXTRA_HABIT)?.let { id -> runCatching { id to LocalDate.parse(intent.getStringExtra(Notifier.EXTRA_DATE)) }.getOrNull() }
         enableEdgeToEdge()
         store = try {
@@ -303,14 +308,31 @@ class MainActivity : ComponentActivity() {
                     window.isNavigationBarContrastEnforced = false
                 }
                 val scope = rememberCoroutineScope()
-                var screen by remember { mutableStateOf<Screen>(Screen.Habits) }
+                val taskEditor = taskEditorModel.editor
+                val activeEditor by taskEditor.session.collectAsState()
+                val activeEditorSave = activeEditor?.save?.collectAsState()?.value
+                var screen by remember {
+                    mutableStateOf<Screen>(activeEditor?.let { Screen.TaskForm(it.initial?.id, it.date) } ?: Screen.Habits)
+                }
+                fun openTaskEditor(id: String?, date: LocalDate?) {
+                    val task = id?.let { key -> store.state.value.tasks.firstOrNull { it.id == key && it.deletedAt == null } }
+                    if (id != null && task == null) return
+                    val opened = taskEditor.open(task, date, today.value) ?: return
+                    screen = Screen.TaskForm(opened.initial?.id, opened.date)
+                }
                 var calendarDate by remember { mutableStateOf<LocalDate?>(null) }
                 var timerTarget by remember { mutableStateOf<String?>(null) }
                 var snapshotConfirm by remember { mutableStateOf(false) }
                 var restoreBusy by remember { mutableStateOf(false) }
                 var celebration by remember { mutableStateOf(false) }
-                LaunchedEffect(recordToOpen.value) {
-                    recordToOpen.value?.let { (id, date) -> screen = Screen.RecordHabit(id, date); recordToOpen.value = null }
+                LaunchedEffect(recordToOpen.value, activeEditorSave) {
+                    recordToOpen.value?.let { (id, date) ->
+                        val current = taskEditor.session.value
+                        if (current == null || taskEditor.close(current)) {
+                            screen = Screen.RecordHabit(id, date)
+                            recordToOpen.value = null
+                        }
+                    }
                 }
                 suspend fun resolveTimer(discard: Boolean) {
                     withContext(Dispatchers.IO) { store.update { current ->
@@ -335,8 +357,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 var lastCompletion by remember { mutableStateOf<Pair<Task, Task>?>(null) }
-                LaunchedEffect(taskToOpen.value) {
-                    taskToOpen.value?.let { screen = Screen.TaskForm(it, null); taskToOpen.value = null }
+                LaunchedEffect(taskToOpen.value, activeEditorSave) {
+                    taskToOpen.value?.let { id ->
+                        val current = taskEditor.session.value
+                        if (current == null || current.save.value is TaskEditorSave.Editing) {
+                            openTaskEditor(id, null)
+                            taskToOpen.value = null
+                        }
+                    }
                 }
                 fun toggleTask(id: String, done: Boolean) {
                     val expectedDate = data.tasks.firstOrNull { it.id == id }?.dueDate
@@ -424,7 +452,11 @@ class MainActivity : ComponentActivity() {
                         is Screen.Detail -> if (s.date != null) Screen.Calendar else Screen.Habits
                         is Screen.EditHabit -> Screen.Detail(s.id)
                         is Screen.Trash -> Screen.Tasks
-                        is Screen.TaskForm, Screen.Organization -> Screen.Tasks
+                        is Screen.TaskForm -> {
+                            val current = taskEditor.session.value
+                            if (current == null || taskEditor.close(current)) Screen.Tasks else s
+                        }
+                        Screen.Organization -> Screen.Tasks
                         Screen.About -> Screen.Settings
                         else -> Screen.Habits
                     }
@@ -455,8 +487,8 @@ class MainActivity : ComponentActivity() {
 
                             Screen.Tasks -> tabStates.SaveableStateProvider("tasks") { TasksScreen(
                                 data, today.value,
-                                onAdd = { screen = Screen.TaskForm(null, null) },
-                                onOpen = { screen = Screen.TaskForm(it, null) },
+                                onAdd = { openTaskEditor(null, null) },
+                                onOpen = { openTaskEditor(it, null) },
                                 onToggle = { id, done -> toggleTask(id, done) },
                                 onTrash = { screen = Screen.Trash },
                                 onManage = { screen = Screen.Organization },
@@ -466,8 +498,8 @@ class MainActivity : ComponentActivity() {
                                 data, today.value,
                                 initialDate = calendarDate, onDateConsumed = { calendarDate = null },
                                 onHabit = { id, date -> screen = Screen.Detail(id, date) },
-                                onAddOn = { screen = Screen.TaskForm(null, it) },
-                                onOpen = { screen = Screen.TaskForm(it, null) },
+                                onAddOn = { openTaskEditor(null, it) },
+                                onOpen = { openTaskEditor(it, null) },
                                 onToggle = { id, done -> toggleTask(id, done) },
                             ) }
 
@@ -565,29 +597,37 @@ class MainActivity : ComponentActivity() {
                             )
 
                             is Screen.TaskForm -> {
-                                val t = s.id?.let { id -> data.tasks.firstOrNull { it.id == id } }
-                                TaskFormScreen(
-                                    initial = t, defaultDate = s.date, today = today.value, data = data,
-                                    onClose = { screen = Screen.Tasks },
-                                    onTrash = { t?.let { x -> change { it.trashTask(x.id, nowMs()) } }; screen = Screen.Tasks },
-                                    onSave = { draft ->
-                                        try {
-                                            val now = nowMs()
-                                            withContext(Dispatchers.IO) {
-                                                store.update { it.saveTask(t?.id, draft, now) }
-                                            }
-                                            if (draft.reminders.isNotEmpty() && !notificationsAllowed.value) requestNotifications()
-                                            screen = Screen.Tasks
-                                            null
-                                        } catch (e: kotlinx.coroutines.CancellationException) {
-                                            throw e
-                                        } catch (_: java.io.IOException) {
-                                            "저장하지 못했어요. 다시 시도해 주세요."
-                                        } catch (e: Exception) {
-                                            e.message ?: "저장하지 못했어요. 다시 시도해 주세요"
+                                val current = activeEditor
+                                if (current != null) {
+                                    val taskStore = store
+                                    LaunchedEffect(current, activeEditorSave) {
+                                        if (activeEditorSave !is TaskEditorSave.Completed) return@LaunchedEffect
+                                        // Do not consume a committed result on an Activity that is going away.
+                                        while (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                            lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
                                         }
-                                    },
-                                )
+                                        val completed = taskEditor.consume(current) ?: return@LaunchedEffect
+                                        screen = Screen.Tasks
+                                        if (completed.hasReminders && !notificationsAllowed.value) {
+                                            requestNotifications()
+                                        }
+                                    }
+                                    TaskFormScreen(
+                                        editor = current, today = today.value, data = data,
+                                        onClose = { if (taskEditor.close(current)) screen = Screen.Tasks },
+                                        onTrash = {
+                                            if (taskEditor.close(current)) {
+                                                current.initial?.let { task -> change { it.trashTask(task.id, nowMs()) } }
+                                                screen = Screen.Tasks
+                                            }
+                                        },
+                                        onSave = { draft ->
+                                            taskEditor.submit(current, draft, nowMs()) { request ->
+                                                withContext(Dispatchers.IO) { taskStore.commitEditorTask(request) }
+                                            }
+                                        },
+                                    )
+                                }
                             }
 
                             Screen.Organization -> OrganizationScreen(data, { screen = Screen.Tasks },

@@ -41,9 +41,12 @@ private fun AppData.mapTask(id: String, f: (Task) -> Task): AppData {
     return copy(tasks = tasks.map { if (it.id == id) f(it) else it })
 }
 
-fun AppData.addTask(title: String, note: String, priority: Int, dueDate: LocalDate?, now: Long): AppData {
+fun AppData.addTask(title: String, note: String, priority: Int, dueDate: LocalDate?, now: Long): AppData =
+    addTaskWithId(UUID.randomUUID().toString(), title, note, priority, dueDate, now)
+
+private fun AppData.addTaskWithId(id: String, title: String, note: String, priority: Int, dueDate: LocalDate?, now: Long): AppData {
     check(title, note, priority)
-    val t = Task(UUID.randomUUID().toString(), title.trim(), note, priority, dueDate, createdAt = now, updatedAt = now)
+    val t = Task(id, title.trim(), note, priority, dueDate, createdAt = now, updatedAt = now)
     return copy(tasks = tasks + t)
 }
 
@@ -166,11 +169,15 @@ data class TaskDraft(
     val listId: String = INBOX_ID, val tagIds: List<String> = emptyList(), val checklist: List<ChecklistItem> = emptyList(),
 )
 
-fun AppData.saveTask(id: String?, draft: TaskDraft, now: Long): AppData {
+fun AppData.saveTask(id: String?, draft: TaskDraft, now: Long, creationId: String? = null): AppData {
+    // A repeated acknowledgement for a creation must not recreate or edit it.
+    // The editor calls this inside the store mutex with the same session ID.
+    if (id == null && creationId != null && tasks.any { it.id == creationId }) return this
     validateTaskRelations(draft.listId, draft.tagIds, draft.checklist)
     validateTaskSchedule(draft.dueDate, draft.dueTime, draft.recurrence, draft.reminders)
-    val next = if (id == null) addTask(draft.title, draft.note, draft.priority, draft.dueDate, now)
-        else editTask(id, draft.title, draft.note, draft.priority, draft.dueDate, now)
+    val next = if (id == null) {
+        addTaskWithId(creationId ?: UUID.randomUUID().toString(), draft.title, draft.note, draft.priority, draft.dueDate, now)
+    } else editTask(id, draft.title, draft.note, draft.priority, draft.dueDate, now)
     val taskId = id ?: next.tasks.last().id
     if (draft.recurrence != null && next.tasks.first { it.id == taskId }.completedAt == null && next.tasks.first { it.id == taskId }.occurrences.any { it.scheduledDate == draft.dueDate }) fail("완료 기록이 있는 날짜를 현재 회차로 쓸 수 없어요")
     // The form edits offsets, not the in-flight snooze. Read the current stored
