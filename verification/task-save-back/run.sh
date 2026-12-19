@@ -31,8 +31,17 @@ if grep -q '^package:' <<<"$installed"; then
   echo 'Refusing an already installed verification package' >&2
   exit 1
 fi
+installed_by_probe=0
+cleanup() {
+  if [[ "$installed_by_probe" == 1 ]]; then adb uninstall "$package" >/dev/null 2>&1 || true; fi
+  adb shell wm size reset >/dev/null 2>&1 || true
+  adb shell wm density reset >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+adb shell wm size 720x1280
+adb shell wm density 360
 adb install --user 0 "$apk"
-trap 'adb uninstall "$package" >/dev/null 2>&1 || true' EXIT
+installed_by_probe=1
 installed_permissions=$(adb shell dumpsys package "$package")
 if grep -Eq "$blocked" <<<"$installed_permissions"; then
   echo 'Refusing to launch a package with network or installer permissions' >&2

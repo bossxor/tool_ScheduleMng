@@ -13,6 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.bossxor.harugyeol.habit.HabitInputException
 import com.bossxor.harugyeol.task.*
@@ -76,6 +79,15 @@ fun TaskFormScreen(
             backEnabled = !saving,
         ) {
             PillButton(if (saving) "저장 중…" else "저장", HabitPalettes[1].fill, Color.White) { save() }
+        }
+        error?.let { message ->
+            Text(
+                message,
+                style = HaruType.body,
+                color = c.errorText,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("제목", style = HaruType.headline, color = c.text)
@@ -162,7 +174,6 @@ fun TaskFormScreen(
             }
             Text("체크리스트를 모두 체크해도 작업은 자동 완료되지 않아요.", style = HaruType.bodyS, color = c.textSub)
             initial?.occurrences?.sortedByDescending { it.completedAt }?.take(10)?.forEach { Text("${it.scheduledDate} 회차 완료", style = HaruType.bodyS, color = c.textSub) }
-            error?.let { Text(it, style = HaruType.body, color = c.errorText) }
             if (initial != null) PillButton("휴지통으로 이동", c.errorBg, c.errorText, Modifier.fillMaxWidth(), onClick = { if (!saving) onTrash() })
         }
     }
