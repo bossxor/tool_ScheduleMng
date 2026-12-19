@@ -173,7 +173,13 @@ fun AppData.saveTask(id: String?, draft: TaskDraft, now: Long): AppData {
         else editTask(id, draft.title, draft.note, draft.priority, draft.dueDate, now)
     val taskId = id ?: next.tasks.last().id
     if (draft.recurrence != null && next.tasks.first { it.id == taskId }.completedAt == null && next.tasks.first { it.id == taskId }.occurrences.any { it.scheduledDate == draft.dueDate }) fail("완료 기록이 있는 날짜를 현재 회차로 쓸 수 없어요")
-    val scheduled = next.saveTaskSchedule(taskId, draft.dueTime, draft.recurrence, draft.reminders, now)
+    // The form edits offsets, not the in-flight snooze. Read the current stored
+    // timestamp so a title edit cannot discard it or bring back a consumed one.
+    val previous = tasks.firstOrNull { it.id == taskId }
+        ?.takeIf { it.dueDate == draft.dueDate && it.dueTime == draft.dueTime }
+    val snoozes = previous?.reminders.orEmpty().associate { it.minutesBefore to it.snoozedUntil }
+    val reminders = draft.reminders.map { it.copy(snoozedUntil = snoozes[it.minutesBefore]) }
+    val scheduled = next.saveTaskSchedule(taskId, draft.dueTime, draft.recurrence, reminders, now)
     return scheduled.copy(tasks = scheduled.tasks.map {
         if (it.id == taskId) it.copy(listId = draft.listId, tagIds = draft.tagIds, checklist = draft.checklist.map { item -> item.copy(text = item.text.trim()) }) else it
     })
