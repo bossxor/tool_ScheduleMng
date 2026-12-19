@@ -2,6 +2,7 @@ package com.bossxor.harugyeol.ui
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -30,6 +31,9 @@ fun TaskFormScreen(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
+    // The editor coroutine owns the pending write. Leaving would cancel the
+    // result handler and discard the draft even if the write had failed.
+    BackHandler(enabled = saving) {}
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
     var note by remember { mutableStateOf(initial?.note.orEmpty()) }
     var priority by remember { mutableIntStateOf(initial?.priority ?: 0) }
@@ -66,7 +70,11 @@ fun TaskFormScreen(
         } catch (e: HabitInputException) { error = e.message }
     }
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        TopBar(if (initial == null) "할 일 추가" else "할 일 편집", { if (!saving) onClose() }) {
+        TopBar(
+            if (initial == null) "할 일 추가" else "할 일 편집",
+            { if (!saving) onClose() },
+            backEnabled = !saving,
+        ) {
             PillButton(if (saving) "저장 중…" else "저장", HabitPalettes[1].fill, Color.White) { save() }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

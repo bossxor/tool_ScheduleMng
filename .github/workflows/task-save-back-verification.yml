@@ -1,0 +1,50 @@
+name: Task save Android Back verification
+
+on:
+  push:
+    branches: [qa/task-save-back]
+
+permissions:
+  contents: read
+
+jobs:
+  android-13:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fixture
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: probe
+          persist-credentials: false
+          ref: ${{ matrix.mode == 'baseline' && 'a6527b408781bce0ec3cda22cc4fdd6a801b259e' || github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Build network-disabled verification package
+        working-directory: probe
+        run: |
+          cp -R ../fixture/verification/task-save-back verification/
+          ./gradlew -I verification/task-save-back/probe.init.gradle :app:assembleDebug
+      - name: Enable KVM on this disposable runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          working-directory: probe
+          script: bash verification/task-save-back/run.sh ${{ matrix.mode }}

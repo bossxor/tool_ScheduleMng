@@ -51,15 +51,21 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 @Composable
-fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
+fun TopBar(
+    title: String, onBack: () -> Unit, backEnabled: Boolean = true,
+    trailing: @Composable () -> Unit = {},
+) {
     val c = LocalHaru.current
     Column(Modifier.fillMaxWidth().background(c.surface)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(48.dp).clickable(onClickLabel = "뒤로", onClick = onBack), contentAlignment = Alignment.Center) {
-                Text("←", style = HaruType.headline, color = c.text)
+            Box(
+                Modifier.size(48.dp).clickable(enabled = backEnabled, onClickLabel = "뒤로", onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("←", style = HaruType.headline, color = if (backEnabled) c.text else c.textSub)
             }
             Text(title, style = HaruType.title, color = c.text, maxLines = 1, modifier = Modifier.weight(1f))
             trailing()
