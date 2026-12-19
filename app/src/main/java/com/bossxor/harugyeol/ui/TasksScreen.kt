@@ -23,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -251,11 +253,11 @@ fun CalendarScreen(
         PopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clickable(onClickLabel = "이전 달") { month = month.minusMonths(1) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clickable(onClickLabel = "이전 달") { selected = selected.minusMonths(1); month = YearMonth.from(selected) }, contentAlignment = Alignment.Center) {
                         Text("◀", style = HaruType.button, color = c.text)
                     }
                     Text("${month.year}년 ${month.monthValue}월", style = HaruType.headline, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    Box(Modifier.size(48.dp).clickable(onClickLabel = "다음 달") { month = month.plusMonths(1) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clickable(onClickLabel = "다음 달") { selected = selected.plusMonths(1); month = YearMonth.from(selected) }, contentAlignment = Alignment.Center) {
                         Text("▶", style = HaruType.button, color = c.text)
                     }
                 }
@@ -284,8 +286,16 @@ fun CalendarScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Text(date.dayOfMonth.toString(), style = HaruType.number, color = if (sel) HabitPalettes[1].accent(c) else c.text)
-                                    if (n > 0) Text(if (n > 3) "●●●+" else "●".repeat(n), style = HaruType.caption, color = HabitPalettes[1].fill)
+                                    Column(
+                                        modifier = Modifier.clearAndSetSemantics {
+                                            contentDescription = "${date.year}년 ${date.monthValue}월 ${date.dayOfMonth}일, 할 일 ${n}건" +
+                                                if (sel) ", 선택됨" else ""
+                                        },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        Text(date.dayOfMonth.toString(), style = HaruType.number, color = if (sel) HabitPalettes[1].accent(c) else c.text)
+                                        if (n > 0) Text(if (n > 3) "●●●+" else "●".repeat(n), style = HaruType.caption, color = HabitPalettes[1].fill)
+                                    }
                                 }
                             }
                         }
