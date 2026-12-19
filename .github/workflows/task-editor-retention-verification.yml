@@ -2,7 +2,7 @@ name: Verify Android task editor retention
 
 on:
   push:
-    branches: [qa/task-editor-retention]
+    branches: [qa/task-editor-resume-native]
 
 permissions:
   contents: read
@@ -10,11 +10,7 @@ permissions:
 jobs:
   android-13:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        scenario: [idle, pending, persisted, new]
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +20,14 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Build exact app sources with a network-disabled verification package
-        run: ./gradlew -I verification/task-editor-retention/probe.init.gradle :app:assembleDebug
+        run: |
+          set -o pipefail
+          build() { ./gradlew --no-daemon --max-workers=2 -I verification/task-editor-retention/probe.init.gradle :app:testDebugUnitTest :app:assembleDebug; }
+          if ! build 2>&1 | tee "$RUNNER_TEMP/retention-build.log"; then
+            grep -Eq 'Plugin .* was not found|Could not resolve|timed out|Connection reset|502 Bad Gateway|503 Service Unavailable' "$RUNNER_TEMP/retention-build.log" || exit 1
+            sleep 10
+            build
+          fi
       - name: Enable KVM on this disposable runner
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -36,4 +39,4 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_5
-          script: bash verification/task-editor-retention/run.sh ${{ matrix.scenario }}
+          script: bash verification/task-editor-retention/all.sh

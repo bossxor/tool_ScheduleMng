@@ -8,6 +8,11 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
+import com.bossxor.harugyeol.habit.GoalMode
+import com.bossxor.harugyeol.habit.Habit
+import com.bossxor.harugyeol.habit.HabitGoal
+import com.bossxor.harugyeol.habit.MeasureType
+import java.time.LocalDate
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
@@ -66,40 +71,57 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
         }
         try {
             check(targetContext.packageName == "com.bossxor.harugyeol.editorretentionverification")
-            check(scenario in listOf("idle", "pending", "persisted", "new"))
+            check(scenario in listOf("idle", "pending", "persisted", "new", "old-habit", "route-save", "route-fail-close", "route-fail-retry"))
             val isNew = scenario == "new"
             val original = Task("synthetic-rotation", "synthetic stored title", createdAt = 1, updatedAt = 1)
             val draftTitle = "synthetic entered title"
-            val originalTasks = if (isNew) emptyList() else listOf(original)
+            val routed = scenario.startsWith("route-")
+            val fromHabit = scenario == "old-habit"
+            val nextTask = Task("synthetic-next", "synthetic other task", createdAt = 1, updatedAt = 1)
+            val today = LocalDate.now()
+            val habit = Habit("synthetic-quantity", "synthetic quantity habit", measureType = MeasureType.QUANTITY,
+                unit = "unit", startDate = today, createdAt = 1, updatedAt = 1,
+                goals = listOf(HabitGoal(today, GoalMode.DAILY, targetAmount = 100)))
+            val originalTasks = if (isNew) emptyList() else if (routed) listOf(original, nextTask) else listOf(original)
             val file = File(app.filesDir, "data.json")
-            runBlocking { app.store.update { AppData(tasks = originalTasks) } }
+            runBlocking { app.store.update { AppData(tasks = originalTasks, habits = if (routed || fromHabit) listOf(habit) else emptyList()) } }
             val before = file.readBytes()
 
             app.registerActivityLifecycleCallbacks(lifecycle)
             val start = Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (!isNew) start.putExtra("taskId", original.id)
+            if (fromHabit) start.putExtra("habitId", habit.id).putExtra("date", today.toString())
+            else if (!isNew && scenario != "idle") start.putExtra("taskId", original.id)
             val first = startActivitySync(start) as MainActivity
             check(first.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
-            if (isNew) {
-                click("할 일")
-                click("＋")
+            if (fromHabit) {
+                waitUntil("quantity habit launch entered the real record form") {
+                    text(habit.name) != null && text("${habit.unit} 총량") != null
+                }
+                click("←")
             }
-            val formTitle = if (isNew) "할 일 추가" else "할 일 편집"
+            if (isNew || fromHabit || scenario == "idle") {
+                click("할 일")
+                if (scenario == "idle") {
+                    click("받은함")
+                    click(original.title)
+                } else click("＋")
+            }
+            val formTitle = if (isNew || fromHabit) "할 일 추가" else "할 일 편집"
             waitUntil("real editor is visible") { text(formTitle) != null }
-            fillTitle(if (isNew) "" else original.title, draftTitle)
+            fillTitle(if (isNew || fromHabit) "" else original.title, draftTitle)
             runOnMainSync { first.window.insetsController?.hide(WindowInsets.Type.ime()) }
             val editOwner = owner(first)
             val editor = requireNotNull(editOwner.session.value)
             val requestId = editor.requestId
 
             when (scenario) {
-                "pending", "new" -> {
+                "pending", "new", "route-save", "route-fail-close", "route-fail-retry" -> {
                     val held = CountDownLatch(1)
                     gate = thread(isDaemon = true, name = "retention-write-barrier") {
                         runBlocking {
                             app.store.withCurrentData {
                                 held.countDown()
-                                check(releaseWrite.await(40, TimeUnit.SECONDS))
+                                check(releaseWrite.await(100, TimeUnit.SECONDS))
                             }
                         }
                     }
@@ -107,6 +129,22 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
                     click("저장")
                     waitUntil("busy before write") { text("저장 중…") != null }
                     check(file.readBytes().contentEquals(before))
+                    if (routed) {
+                        val date = today.toString()
+                        val taskRoute = Intent(first, MainActivity::class.java).putExtra("taskId", nextTask.id)
+                        val habitRoute = Intent(first, MainActivity::class.java).putExtra("habitId", habit.id).putExtra("date", date)
+                        val newestIsTask = scenario == "route-save"
+                        val routes = if (newestIsTask) listOf(habitRoute, taskRoute) else listOf(taskRoute, habitRoute)
+                        for (route in routes) {
+                            runOnMainSync { first.startActivity(route.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+                            waitUntil("genuine new intent reached same Activity") {
+                                first.intent.getStringExtra("taskId") == route.getStringExtra("taskId") &&
+                                  first.intent.getStringExtra("habitId") == route.getStringExtra("habitId")
+                            }
+                            waitForIdleSync()
+                            check(resumed.get() === first && editOwner.session.value === editor)
+                        }
+                    }
                 }
                 "persisted" -> {
                     // Same retained owner and real store boundary as production; the fixture
@@ -134,10 +172,58 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
             check(editOwner.session.value === editor && editor.requestId == requestId)
             waitUntil("retained draft visible in new landscape editor") { text(formTitle) != null && editable(draftTitle) != null }
 
-            if (scenario == "idle") {
+            if (scenario == "idle" || fromHabit) {
                 check(file.readBytes().contentEquals(before))
                 check(text("저장") != null)
-                result.putString("boundary", "IDLE_RAW_DRAFT_RETAINED_NO_WRITE")
+                if (fromHabit) {
+                    // The old launch extra remains on the Activity, but must not replace this dirty form.
+                    rotate(second, landscape = false)
+                    waitUntil("old habit not replayed across repeated recreation") { editable(draftTitle) != null && text(formTitle) != null }
+                    check(editOwner.session.value === editor && text("${habit.unit} 총량") == null)
+                }
+                result.putString("boundary", if (fromHabit) "OLD_HABIT_LAUNCH_NOT_REPLAYED_OVER_DIRTY_FORM" else "IDLE_RAW_DRAFT_RETAINED_NO_WRITE")
+            } else if (routed) {
+                check(text("저장 중…") != null)
+                val fail = scenario != "route-save"
+                val temp = File(file.parentFile, file.name + ".tmp")
+                if (fail) check(temp.mkdir()) { "Unable to create temporary fixture I/O failure" }
+                releaseWrite.countDown()
+                if (fail) {
+                    waitUntil("real write error retained with the draft") {
+                        text("저장하지 못했어요. 다시 시도해 주세요.") != null && editable(draftTitle) != null
+                    }
+                    check(file.readBytes().contentEquals(before) && editOwner.session.value === editor)
+                    val third = rotate(second, landscape = false)
+                    waitUntil("still in error state before explicit close or retry") {
+                        text("저장하지 못했어요. 다시 시도해 주세요.") != null && editable(draftTitle) != null
+                    }
+                    check(owner(third) === editOwner)
+                    check(temp.delete())
+                    click(if (scenario == "route-fail-close") "←" else "저장")
+                    waitUntil("latest habit route delivered only after deliberate resolution") {
+                        text(habit.name) != null && text("${habit.unit} 총량") != null && editOwner.session.value == null
+                    }
+                    if (scenario == "route-fail-close") check(file.readBytes().contentEquals(before))
+                    else check(AppStore.open(file).state.value.tasks.single { it.id == original.id }.title == draftTitle)
+                    click("←")
+                    rotate(third, landscape = true)
+                    waitUntil("consumed habit notification not replayed after resolution") {
+                        text("설정") != null && text("${habit.unit} 총량") == null && editOwner.session.value == null
+                    }
+                } else {
+                    waitUntil("latest queued task opened after successful write") {
+                        editOwner.session.value?.initial?.id == nextTask.id && editable(nextTask.title) != null
+                    }
+                    val rows = AppStore.open(file).state.value.tasks
+                    check(rows.size == 2 && rows.single { it.id == original.id }.title == draftTitle)
+                    check(rows.single { it.id == nextTask.id } == nextTask)
+                    click("←")
+                    rotate(second, landscape = false)
+                    waitUntil("consumed task notification not replayed") {
+                        editOwner.session.value == null && text("설정") != null && text(formTitle) == null
+                    }
+                }
+                result.putString("boundary", "LATEST_QUEUED_ROUTE_ONLY_AFTER_" + scenario.uppercase())
             } else {
                 check(text("저장 중…") != null)
                 click("저장 중…") // a second activation cannot start a second writer
@@ -198,6 +284,12 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
             result.putString("status", "TASK_EDITOR_RETENTION_PASSED")
         } catch (e: Throwable) {
             result.putString("status", "FAILED: ${e.javaClass.simpleName}: ${e.message}")
+            result.putString("evidence", runCatching {
+                val labels = mutableListOf<String>(); node { n ->
+                    n.text?.toString()?.take(80)?.let { if (it.isNotBlank() && labels.size < 40) labels.add(it) }; false
+                }
+                "activePkg=${uiAutomation.rootInActiveWindow?.packageName}; labels=${labels.joinToString("|")}"
+            }.getOrDefault("window unavailable"))
         } finally {
             releaseWrite.countDown()
             releaseAcknowledgement.complete(Unit)
@@ -262,7 +354,7 @@ class TaskEditorRetentionInstrumentation : Instrumentation() {
     }
 
     private fun waitUntil(description: String, condition: () -> Boolean) {
-        val deadline = SystemClock.elapsedRealtime() + 13000
+        val deadline = SystemClock.elapsedRealtime() + 25000
         while (!condition()) {
             check(SystemClock.elapsedRealtime() < deadline) { "Timed out: $description" }
             Thread.sleep(70)
