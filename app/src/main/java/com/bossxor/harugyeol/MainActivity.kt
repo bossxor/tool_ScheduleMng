@@ -39,6 +39,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -79,6 +81,7 @@ import com.bossxor.harugyeol.task.deleteTaskList
 import com.bossxor.harugyeol.task.saveTaskTag
 import com.bossxor.harugyeol.task.deleteTaskTag
 import com.bossxor.harugyeol.task.Task
+import com.bossxor.harugyeol.task.EditorRoute
 import com.bossxor.harugyeol.task.TaskEditorSave
 import com.bossxor.harugyeol.task.commitEditorTask
 import com.bossxor.harugyeol.task.undoTaskCompletion
@@ -151,10 +154,8 @@ class MainActivity : ComponentActivity() {
     private val notificationsAllowed = mutableStateOf(true)
     private val pendingRestore = mutableStateOf<AppData?>(null)
     private val recoveryBusy = mutableStateOf(false)
-    private val recordToOpen = mutableStateOf<Pair<String, LocalDate>?>(null)
     private var updateRunning = false
     private var waitingInstallPermission = false
-    private val taskToOpen = mutableStateOf<String?>(null)
     private val updateStatus = mutableStateOf("")
     private val banner = mutableStateOf("")
     private lateinit var store: AppStore
@@ -265,8 +266,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        taskToOpen.value = taskEditorModel.takeInitialTaskIntent(intent.getStringExtra("taskId"))
-        recordToOpen.value = intent.getStringExtra(Notifier.EXTRA_HABIT)?.let { id -> runCatching { id to LocalDate.parse(intent.getStringExtra(Notifier.EXTRA_DATE)) }.getOrNull() }
         enableEdgeToEdge()
         store = try {
             (application as HarugyeolApp).store
@@ -293,6 +292,7 @@ class MainActivity : ComponentActivity() {
             } }
             return
         }
+        taskEditorModel.editor.acceptRoute(intent.editorRoute(), initial = true)
         refreshPermission()
         if (savedInstanceState == null) checkForUpdate(manual = false)
 
@@ -311,8 +311,23 @@ class MainActivity : ComponentActivity() {
                 val taskEditor = taskEditorModel.editor
                 val activeEditor by taskEditor.session.collectAsState()
                 val activeEditorSave = activeEditor?.save?.collectAsState()?.value
-                var screen by remember {
-                    mutableStateOf<Screen>(activeEditor?.let { Screen.TaskForm(it.initial?.id, it.date) } ?: Screen.Habits)
+                val pendingRoute by taskEditor.pendingRoute.collectAsState()
+                fun retainedScreen() = taskEditor.session.value?.let { Screen.TaskForm(it.initial?.id, it.date) }
+                // Restore an open record screen as UI state, not by re-playing a consumed notification.
+                val screenSaver = remember { listSaver<Screen, String>(
+                    save = { current -> when (current) {
+                        is Screen.RecordHabit -> listOf("record", current.id, current.date.toString())
+                        Screen.Tasks, is Screen.TaskForm -> listOf("tasks")
+                        else -> emptyList()
+                    } },
+                    restore = { value -> retainedScreen() ?: when (value.firstOrNull()) {
+                        "record" -> Screen.RecordHabit(value[1], LocalDate.parse(value[2]))
+                        "tasks" -> Screen.Tasks
+                        else -> Screen.Habits
+                    } },
+                ) }
+                var screen by rememberSaveable(stateSaver = screenSaver) {
+                    mutableStateOf<Screen>(retainedScreen() ?: Screen.Habits)
                 }
                 fun openTaskEditor(id: String?, date: LocalDate?) {
                     val task = id?.let { key -> store.state.value.tasks.firstOrNull { it.id == key && it.deletedAt == null } }
@@ -325,13 +340,13 @@ class MainActivity : ComponentActivity() {
                 var snapshotConfirm by remember { mutableStateOf(false) }
                 var restoreBusy by remember { mutableStateOf(false) }
                 var celebration by remember { mutableStateOf(false) }
-                LaunchedEffect(recordToOpen.value, activeEditorSave) {
-                    recordToOpen.value?.let { (id, date) ->
-                        val current = taskEditor.session.value
-                        if (current == null || taskEditor.close(current)) {
-                            screen = Screen.RecordHabit(id, date)
-                            recordToOpen.value = null
-                        }
+                LaunchedEffect(pendingRoute, activeEditor) {
+                    if (pendingRoute == null || activeEditor != null) return@LaunchedEffect
+                    lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+                    when (val route = taskEditor.takeRoute()) {
+                        is EditorRoute.OpenTask -> openTaskEditor(route.id, null)
+                        is EditorRoute.RecordHabit -> screen = Screen.RecordHabit(route.id, route.date)
+                        null -> Unit
                     }
                 }
                 suspend fun resolveTimer(discard: Boolean) {
@@ -357,15 +372,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 var lastCompletion by remember { mutableStateOf<Pair<Task, Task>?>(null) }
-                LaunchedEffect(taskToOpen.value, activeEditorSave) {
-                    taskToOpen.value?.let { id ->
-                        val current = taskEditor.session.value
-                        if (current == null || current.save.value is TaskEditorSave.Editing) {
-                            openTaskEditor(id, null)
-                            taskToOpen.value = null
-                        }
-                    }
-                }
                 fun toggleTask(id: String, done: Boolean) {
                     val expectedDate = data.tasks.firstOrNull { it.id == id }?.dueDate
                     scope.launch {
@@ -736,11 +742,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun Intent.editorRoute(): EditorRoute? {
+        if (!::store.isInitialized) return null
+        val data = store.state.value
+        getStringExtra("taskId")?.let { id ->
+            if (data.tasks.any { it.id == id && it.deletedAt == null }) return EditorRoute.OpenTask(id)
+        }
+        val id = getStringExtra(Notifier.EXTRA_HABIT) ?: return null
+        val date = getStringExtra(Notifier.EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+        return if (data.habits.any { it.id == id && it.archivedAt == null &&
+                    it.measureType != com.bossxor.harugyeol.habit.MeasureType.CHECK }) EditorRoute.RecordHabit(id, date) else null
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        taskToOpen.value = intent.getStringExtra("taskId")
-        recordToOpen.value = intent.getStringExtra(Notifier.EXTRA_HABIT)?.let { id -> runCatching { id to LocalDate.parse(intent.getStringExtra(Notifier.EXTRA_DATE)) }.getOrNull() }
+        taskEditorModel.editor.acceptRoute(intent.editorRoute(), initial = false)
     }
 
     override fun onStart() {

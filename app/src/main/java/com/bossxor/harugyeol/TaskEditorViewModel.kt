@@ -6,11 +6,4 @@ import com.bossxor.harugyeol.task.TaskEditorOwner
 
 internal class TaskEditorViewModel : ViewModel() {
     val editor = TaskEditorOwner(viewModelScope)
-    private var started = false
-
-    fun takeInitialTaskIntent(taskId: String?): String? {
-        if (started) return null
-        started = true
-        return taskId
-    }
 }

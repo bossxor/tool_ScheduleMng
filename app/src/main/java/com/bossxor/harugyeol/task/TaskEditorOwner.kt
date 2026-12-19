@@ -66,6 +66,21 @@ internal class TaskEditorSession(
         if (status.value is TaskEditorSave.Editing) raw.value = raw.value.change()
     }
 
+    /** Read the owner's latest input, not the last frame Compose collected. */
+    fun snapshotForSave(): TaskDraft = raw.value.run {
+        val anchor = if (due == initial?.dueDate) initial?.recurrence?.anchorDate ?: due else due
+        val rule = unit?.let {
+            RepeatRule(it, interval.toIntOrNull() ?: throw HabitInputException("반복 간격은 정수로 입력해 주세요"),
+                anchor ?: throw HabitInputException("반복 시작 날짜를 골라 주세요"),
+                if (it == RepeatUnit.WEEK) weekdays else null, until)
+        }
+        rule?.validate()
+        val scheduled = if (rule != null && due != null)
+            rule.nextOnOrAfter(due) ?: throw HabitInputException("종료일 안에 반복 날짜가 없어요") else due
+        TaskDraft(title, note, priority, scheduled, time, rule, reminders.map { TaskReminder(it) },
+            listId, tagIds, checklist)
+    }
+
     fun validationError(message: String?) {
         if (status.value is TaskEditorSave.Editing) status.value = TaskEditorSave.Editing(message)
     }
@@ -82,6 +97,11 @@ internal data class TaskEditorRequest(
     val now: Long,
 )
 
+internal sealed interface EditorRoute {
+    data class OpenTask(val id: String) : EditorRoute
+    data class RecordHabit(val id: String, val date: LocalDate) : EditorRoute
+}
+
 /** Main-thread editor state. Its scope belongs to the ViewModel, not the screen. */
 internal class TaskEditorOwner(
     private val scope: CoroutineScope,
@@ -90,10 +110,26 @@ internal class TaskEditorOwner(
     private val active = MutableStateFlow<TaskEditorSession?>(null)
     val session = active.asStateFlow()
 
+    private var launched = false
+    private val pending = MutableStateFlow<EditorRoute?>(null)
+    val pendingRoute = pending.asStateFlow()
+
+    fun acceptRoute(route: EditorRoute?, initial: Boolean) {
+        if (initial && launched) return
+        launched = true
+        if (route != null) pending.value = route
+    }
+
+    /** Failures return to Editing: only explicit close or acknowledged success releases the route. */
+    fun takeRoute(): EditorRoute? {
+        if (active.value != null) return null
+        return pending.value.also { pending.value = null }
+    }
+
     fun open(initial: Task?, date: LocalDate?, today: LocalDate): TaskEditorSession? {
         val current = active.value
         if (current != null && current.initial?.id == initial?.id && current.date == date) return current
-        if (current != null && current.save.value !is TaskEditorSave.Editing) return null
+        if (current != null) return null
         return TaskEditorSession(newId(), initial, date, today).also { active.value = it }
     }
 

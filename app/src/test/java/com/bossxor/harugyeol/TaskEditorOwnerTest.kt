@@ -16,6 +16,72 @@ class TaskEditorOwnerTest {
     private val task = Task("existing", "stored", createdAt = 1, updatedAt = 1)
     private val existingDraft = TaskDraft("changed", "", 0, null)
 
+    @Test fun `launch routes are one shot but fresh intents survive until the editor is released`() = runBlocking {
+        val owner = TaskEditorOwner(this)
+        val first = EditorRoute.RecordHabit("first", today)
+        val next = EditorRoute.OpenTask("second")
+        val latest = EditorRoute.RecordHabit("latest", today.plusDays(1))
+
+        owner.acceptRoute(first, initial = true)
+        assertEquals(first, owner.takeRoute())
+        val session = owner.open(task, null, today)!!
+        session.edit { copy(title = "not on disk") }
+        owner.acceptRoute(first, initial = true) // rotation while dirty
+        assertNull(owner.pendingRoute.value)
+        owner.acceptRoute(next, initial = false)
+        owner.acceptRoute(null, initial = false) // plain launcher must not erase a valid intent
+        assertEquals(next, owner.pendingRoute.value)
+        assertNull(owner.takeRoute())
+
+        val gate = CompletableDeferred<Unit>()
+        assertTrue(owner.submit(session, existingDraft, 2) {
+            gate.await()
+            throw java.io.IOException("synthetic failure")
+        })
+        owner.acceptRoute(latest, initial = false)
+        owner.acceptRoute(first, initial = true) // recreated Activity sees its old intent
+        assertNull(owner.takeRoute())
+        gate.complete(Unit)
+        yield()
+        assertNotNull((session.save.value as TaskEditorSave.Editing).error)
+        assertNull(owner.takeRoute())
+        assertEquals("not on disk", session.draft.value.title)
+        assertTrue(owner.close(session))
+        assertEquals(latest, owner.takeRoute())
+        assertNull(owner.takeRoute())
+    }
+
+    @Test fun `a pending route cannot consume unacknowledged completion`() = runBlocking {
+        val owner = TaskEditorOwner(this)
+        owner.acceptRoute(null, initial = true)
+        val session = owner.open(task, null, today)!!
+        assertTrue(owner.submit(session, existingDraft, 2) {})
+        val route = EditorRoute.OpenTask("next")
+        owner.acceptRoute(route, initial = false)
+        yield()
+        assertTrue(session.save.value is TaskEditorSave.Completed)
+        assertNull(owner.takeRoute())
+        assertNotNull(owner.consume(session))
+        assertEquals(route, owner.takeRoute())
+        assertNull(owner.takeRoute())
+    }
+
+    @Test fun `save captures all edits even before the screen can recompose`() = runBlocking {
+        val session = TaskEditorOwner(this).open(null, null, today)!!
+        val firstFrame = session.draft.value
+        val item = ChecklistItem("item", "latest item")
+        val changed = today.plusDays(1)
+        session.edit { copy(title = "last character!", note = "new note", priority = 3,
+            due = changed, time = "14:30", unit = RepeatUnit.DAY, interval = "2",
+            until = changed.plusDays(5), reminders = listOf(10), checklist = listOf(item),
+            listId = "custom-list", tagIds = listOf("tag")) }
+        assertEquals("", firstFrame.title)
+        val saved = session.snapshotForSave()
+        assertEquals(TaskDraft("last character!", "new note", 3, changed, "14:30",
+            RepeatRule(RepeatUnit.DAY, 2, changed, null, changed.plusDays(5)),
+            listOf(TaskReminder(10)), "custom-list", listOf("tag"), listOf(item)), saved)
+    }
+
     @Test fun `reconnecting the same editor keeps raw unsubmitted values`() = runBlocking {
         val owner = TaskEditorOwner(this)
         val session = owner.open(task, null, today)!!

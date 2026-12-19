@@ -43,14 +43,9 @@ internal fun TaskFormScreen(
     val units = listOf(null to "없음", RepeatUnit.DAY to "일", RepeatUnit.WEEK to "주", RepeatUnit.MONTH to "월", RepeatUnit.YEAR to "년")
     fun datePicker(value: LocalDate, set: (LocalDate) -> Unit) = DatePickerDialog(ctx, { _, y, m, d -> set(LocalDate.of(y, m + 1, d)) }, value.year, value.monthValue - 1, value.dayOfMonth).show()
     fun save() {
-        if (saving) return
+        if (editor.save.value !is TaskEditorSave.Editing) return
         try {
-            val anchor = if (due == initial?.dueDate) initial?.recurrence?.anchorDate ?: due else due
-            val rule = unit?.let { RepeatRule(it, raw.interval.toIntOrNull() ?: throw HabitInputException("반복 간격은 정수로 입력해 주세요"), anchor ?: throw HabitInputException("반복 시작 날짜를 골라 주세요"), if (it == RepeatUnit.WEEK) raw.weekdays else null, until) }
-            rule?.validate()
-            val date = if (rule != null && due != null) rule.nextOnOrAfter(due) ?: throw HabitInputException("종료일 안에 반복 날짜가 없어요") else due
-            onSave(TaskDraft(raw.title, raw.note, raw.priority, date, time, rule,
-                raw.reminders.map { TaskReminder(it) }, raw.listId, raw.tagIds, raw.checklist))
+            onSave(editor.snapshotForSave())
         } catch (e: HabitInputException) { editor.validationError(e.message) }
     }
     Column(Modifier.fillMaxSize().background(c.bg)) {
