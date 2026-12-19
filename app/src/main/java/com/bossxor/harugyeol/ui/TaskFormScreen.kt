@@ -2,6 +2,7 @@ package com.bossxor.harugyeol.ui
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -12,6 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.bossxor.harugyeol.habit.HabitInputException
 import com.bossxor.harugyeol.task.*
@@ -30,6 +34,9 @@ fun TaskFormScreen(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
+    // The editor coroutine owns the pending write. Leaving would cancel the
+    // result handler and discard the draft even if the write had failed.
+    BackHandler(enabled = saving) {}
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
     var note by remember { mutableStateOf(initial?.note.orEmpty()) }
     var priority by remember { mutableIntStateOf(initial?.priority ?: 0) }
@@ -66,8 +73,21 @@ fun TaskFormScreen(
         } catch (e: HabitInputException) { error = e.message }
     }
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        TopBar(if (initial == null) "할 일 추가" else "할 일 편집", { if (!saving) onClose() }) {
+        TopBar(
+            if (initial == null) "할 일 추가" else "할 일 편집",
+            { if (!saving) onClose() },
+            backEnabled = !saving,
+        ) {
             PillButton(if (saving) "저장 중…" else "저장", HabitPalettes[1].fill, Color.White) { save() }
+        }
+        error?.let { message ->
+            Text(
+                message,
+                style = HaruType.body,
+                color = c.errorText,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("제목", style = HaruType.headline, color = c.text)
@@ -154,7 +174,6 @@ fun TaskFormScreen(
             }
             Text("체크리스트를 모두 체크해도 작업은 자동 완료되지 않아요.", style = HaruType.bodyS, color = c.textSub)
             initial?.occurrences?.sortedByDescending { it.completedAt }?.take(10)?.forEach { Text("${it.scheduledDate} 회차 완료", style = HaruType.bodyS, color = c.textSub) }
-            error?.let { Text(it, style = HaruType.body, color = c.errorText) }
             if (initial != null) PillButton("휴지통으로 이동", c.errorBg, c.errorText, Modifier.fillMaxWidth(), onClick = { if (!saving) onTrash() })
         }
     }

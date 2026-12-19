@@ -581,6 +581,8 @@ class MainActivity : ComponentActivity() {
                                             null
                                         } catch (e: kotlinx.coroutines.CancellationException) {
                                             throw e
+                                        } catch (_: java.io.IOException) {
+                                            "저장하지 못했어요. 다시 시도해 주세요."
                                         } catch (e: Exception) {
                                             e.message ?: "저장하지 못했어요. 다시 시도해 주세요"
                                         }
