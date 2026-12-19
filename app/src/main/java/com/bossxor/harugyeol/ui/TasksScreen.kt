@@ -48,6 +48,7 @@ import com.bossxor.harugyeol.task.scheduledDates
 import com.bossxor.harugyeol.task.Task
 import com.bossxor.harugyeol.task.allOpenTasks
 import com.bossxor.harugyeol.task.doneTasks
+import com.bossxor.harugyeol.task.calendarTaskCounts
 import com.bossxor.harugyeol.task.tasksOn
 import com.bossxor.harugyeol.task.todayTasks
 import com.bossxor.harugyeol.task.trashedTasks
