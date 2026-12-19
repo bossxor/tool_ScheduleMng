@@ -238,14 +238,16 @@ fun CalendarScreen(
     onAddOn: (LocalDate) -> Unit, onOpen: (String) -> Unit, onToggle: (String, Boolean) -> Unit,
 ) {
     val c = LocalHaru.current
-    var month by rememberSaveable(stateSaver = Saver<YearMonth, String>(save = { it.toString() }, restore = { YearMonth.parse(it) })) { mutableStateOf(YearMonth.from(today)) }
     var selected by rememberSaveable(stateSaver = Saver<LocalDate, String>(save = { it.toString() }, restore = { LocalDate.parse(it) })) { mutableStateOf(today) }
-    LaunchedEffect(initialDate) { initialDate?.let { selected = it; month = YearMonth.from(it); onDateConsumed() } }
+    var preferredDay by rememberSaveable { mutableStateOf(today.dayOfMonth) }
+    val month = YearMonth.from(selected)
+    fun select(date: LocalDate) {
+        selected = date
+        preferredDay = date.dayOfMonth
+    }
+    LaunchedEffect(initialDate) { initialDate?.let { select(it); onDateConsumed() } }
     val habitDay = habitsOnDate(data.habits, selected, today)
-    val counts = data.tasks.filter { it.deletedAt == null }.flatMap { task ->
-        if (task.recurrence == null) listOfNotNull(task.dueDate)
-        else task.scheduledDates(month.atDay(1), month.atEndOfMonth()) + task.occurrences.map { it.scheduledDate }
-    }.groupingBy { it }.eachCount()
+    val counts = data.calendarTaskCounts(month.atDay(1), month.atEndOfMonth())
     val day = data.tasksOn(selected)
 
     Column(Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -253,11 +255,11 @@ fun CalendarScreen(
         PopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clickable(onClickLabel = "이전 달") { selected = selected.minusMonths(1); month = YearMonth.from(selected) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clickable(onClickLabel = "이전 달") { selected = calendarDateInMonth(month.minusMonths(1), preferredDay) }, contentAlignment = Alignment.Center) {
                         Text("◀", style = HaruType.button, color = c.text)
                     }
                     Text("${month.year}년 ${month.monthValue}월", style = HaruType.headline, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    Box(Modifier.size(48.dp).clickable(onClickLabel = "다음 달") { selected = selected.plusMonths(1); month = YearMonth.from(selected) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clickable(onClickLabel = "다음 달") { selected = calendarDateInMonth(month.plusMonths(1), preferredDay) }, contentAlignment = Alignment.Center) {
                         Text("▶", style = HaruType.button, color = c.text)
                     }
                 }
@@ -282,7 +284,7 @@ fun CalendarScreen(
                                     Modifier.weight(1f).height(52.dp)
                                         .background(if (sel) HabitPalettes[1].tintBg(c) else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                                         .border(if (date == today) 2.dp else 0.dp, if (date == today) c.outline else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                                        .clickable(onClickLabel = "${date.monthValue}월 ${date.dayOfMonth}일") { selected = date },
+                                        .clickable(onClickLabel = "${date.monthValue}월 ${date.dayOfMonth}일") { select(date) },
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
@@ -304,8 +306,8 @@ fun CalendarScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton("어제", c.surface, c.text) { selected = today.minusDays(1); month = YearMonth.from(selected) }
-            PillButton("오늘", c.surface, c.text) { selected = today; month = YearMonth.from(today) }
+            PillButton("어제", c.surface, c.text) { select(today.minusDays(1)) }
+            PillButton("오늘", c.surface, c.text) { select(today) }
         }
         Text("${selected.monthValue}월 ${selected.dayOfMonth}일 습관 기록", style = HaruType.headline, color = c.text)
         if (selected.isAfter(today)) Text("미래 날짜에는 아직 습관 기록이 없어요", style = HaruType.body, color = c.textSub)

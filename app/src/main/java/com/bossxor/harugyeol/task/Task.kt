@@ -132,12 +132,24 @@ fun AppData.doneTasks(): List<Task> = tasks.filter { it.deletedAt == null }.flat
 
 fun AppData.trashedTasks() = tasks.filter { it.deletedAt != null }.sortedByDescending { it.deletedAt }
 
-fun AppData.tasksOn(date: LocalDate): List<Task> = tasks.filter { it.deletedAt == null }.flatMap { task ->
-    val history = task.occurrences.filter { it.scheduledDate == date }.map { task.copy(dueDate = date, dueTime = it.scheduledTime, completedAt = it.completedAt) }
-    val planned = if (task.recurrence == null) listOfNotNull(task.takeIf { it.dueDate == date && (history.isEmpty() || it.completedAt == null) })
-        else task.scheduledDates(date, date).map { task.copy(dueDate = it) }
-    history + planned
+fun AppData.tasksOn(date: LocalDate): List<Task> = tasks.filter { it.deletedAt == null }.mapNotNull { task ->
+    val recorded = task.occurrences.firstOrNull { it.scheduledDate == date }
+    when {
+        recorded != null -> task.copy(dueDate = date, dueTime = recorded.scheduledTime, completedAt = recorded.completedAt)
+        task.recurrence == null -> task.takeIf { it.dueDate == date }
+        task.scheduledDates(date, date).isNotEmpty() -> task.copy(dueDate = date)
+        else -> null
+    }
 }.sortedWith(compareBy<Task> { it.completedAt != null }.then(order))
+
+/** One calendar entry per task and date; completed history wins over a forecast. */
+fun AppData.calendarTaskCounts(from: LocalDate, through: LocalDate): Map<LocalDate, Int> =
+    tasks.asSequence().filter { it.deletedAt == null }.flatMap { task ->
+        val planned = if (task.recurrence == null) listOfNotNull(task.dueDate) else task.scheduledDates(from, through)
+        (planned.asSequence() + task.occurrences.asSequence().map { it.scheduledDate })
+            .filter { it in from..through }
+            .map { task.id to it }
+    }.distinct().map { it.second }.groupingBy { it }.eachCount()
 
 /** 검색은 제목·메모를 대상으로 하며 완료 포함을 선택한다. */
 fun AppData.searchTasks(query: String, includeCompleted: Boolean = false): List<Task> {
