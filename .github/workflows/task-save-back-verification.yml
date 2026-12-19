@@ -29,7 +29,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - name: Build network-disabled verification package
         working-directory: probe
         run: |
