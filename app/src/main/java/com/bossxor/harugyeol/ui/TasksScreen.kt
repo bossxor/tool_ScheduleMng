@@ -64,6 +64,12 @@ fun dueLabel(date: LocalDate, today: LocalDate): String = when {
     else -> "${date.monthValue}월 ${date.dayOfMonth}일"
 }
 
+private fun AppData.canToggleDisplayedTask(row: Task): Boolean {
+    val current = tasks.firstOrNull { it.id == row.id && it.deletedAt == null } ?: return false
+    return isMutableTaskOccurrence(row.dueDate, row.completedAt, current.dueDate, current.completedAt,
+        current.recurrence != null, current.occurrences.any { it.scheduledDate == row.dueDate && it.completedAt == row.completedAt })
+}
+
 private val priorityMark = listOf("", "!", "!!", "!!!")
 private val priorityName = listOf("없음", "낮음", "중간", "높음")
 
@@ -130,7 +136,13 @@ fun TasksScreen(
         3 -> data.allOpenTasks()
         else -> data.doneTasks()
     }
-    val list = baseList.filter { (selectedList == null || it.listId == selectedList) && (selectedTag == null || selectedTag in it.tagIds) }
+    val listFilter = availableFilter(selectedList, data.lists.map { it.id })
+    val tagFilter = availableFilter(selectedTag, data.tags.map { it.id })
+    LaunchedEffect(selectedList, listFilter, selectedTag, tagFilter) {
+        if (selectedList != listFilter) selectedList = listFilter
+        if (selectedTag != tagFilter) selectedTag = tagFilter
+    }
+    val list = baseList.filter { (listFilter == null || it.listId == listFilter) && (tagFilter == null || tagFilter in it.tagIds) }
     Box(Modifier.fillMaxSize().background(c.bg)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -173,7 +185,7 @@ fun TasksScreen(
                     if (current.isNotEmpty()) item { Text("오늘 할 일", style = HaruType.headline, color = c.text) }
                     items(current, key = { "today:${it.id}" }) { t -> TaskRow(t, today, { onToggle(t.id, it) }, { onOpen(t.id) }) }
                 } else items(list, key = { "${it.id}:${it.dueDate}:${it.completedAt}" }) { t ->
-                    TaskRow(t, today, { onToggle(t.id, it) }, { onOpen(t.id) }, canToggle = t.recurrence == null || (t.completedAt == null && data.tasks.firstOrNull { it.id == t.id }?.dueDate == t.dueDate))
+                    TaskRow(t, today, { onToggle(t.id, it) }, { onOpen(t.id) }, canToggle = data.canToggleDisplayedTask(t))
                 }
             }
         }
@@ -335,6 +347,6 @@ fun CalendarScreen(
             PillButton("추가", HabitPalettes[1].fill, Color.White) { onAddOn(selected) }
         }
         if (day.isEmpty()) Text("이 날의 할 일이 없어요", style = HaruType.body, color = c.textSub)
-        day.forEach { t -> TaskRow(t, today, { onToggle(t.id, it) }, { onOpen(t.id) }, canToggle = t.recurrence == null || (t.completedAt == null && data.tasks.firstOrNull { it.id == t.id }?.dueDate == t.dueDate)) }
+        day.forEach { t -> TaskRow(t, today, { onToggle(t.id, it) }, { onOpen(t.id) }, canToggle = data.canToggleDisplayedTask(t)) }
     }
 }
