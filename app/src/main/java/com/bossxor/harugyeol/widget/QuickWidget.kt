@@ -7,6 +7,10 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import androidx.compose.ui.graphics.toArgb
+import com.bossxor.harugyeol.ui.HabitArt
+import com.bossxor.harugyeol.ui.palette
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
@@ -31,6 +35,7 @@ private const val EXTRA_HABIT = "habitId"
 private const val EXTRA_DATE = "date"
 
 private val rows = listOf(R.id.quick_row_1, R.id.quick_row_2, R.id.quick_row_3, R.id.quick_row_4)
+private val icons = listOf(R.id.quick_icon_1, R.id.quick_icon_2, R.id.quick_icon_3, R.id.quick_icon_4)
 private val names = listOf(R.id.quick_name_1, R.id.quick_name_2, R.id.quick_name_3, R.id.quick_name_4)
 private val buttons = listOf(R.id.quick_button_1, R.id.quick_button_2, R.id.quick_button_3, R.id.quick_button_4)
 
@@ -47,6 +52,10 @@ class QuickWidget : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, QuickWidget::class.java))
             if (ids.isEmpty()) return
+            manager.updateAppWidget(ids, build(context))
+        }
+
+        fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_quick)
             val today = LocalDate.now()
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -58,10 +67,17 @@ class QuickWidget : AppWidgetProvider() {
                     .sortedWith(compareBy({ it.dayState(today).isDone }, { it.sortOrder }))
             } catch (_: Exception) { emptyList() }
             views.setViewVisibility(R.id.quick_empty, if (habits.isEmpty()) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.quick_list, if (habits.isEmpty()) View.GONE else View.VISIBLE)
+            views.setOnClickPendingIntent(R.id.quick_empty, open)
             rows.forEachIndexed { i, row ->
                 val h = habits.getOrNull(i)
-                views.setViewVisibility(row, if (h == null) View.GONE else View.VISIBLE)
+                // 빈 칸도 자리를 차지해 습관이 적어도 카드 높이가 늘어나지 않는다
+                views.setViewVisibility(row, if (h == null) View.INVISIBLE else View.VISIBLE)
                 if (h == null) return@forEachIndexed
+                val color = palette(h.colorIndex)
+                views.setColorStateList(row, "setBackgroundTintList", ColorStateList.valueOf(color.fill.toArgb()))
+                views.setTextColor(names[i], color.onFill.toArgb())
+                views.setImageViewResource(icons[i], HabitArt.drawables[h.iconKey] ?: R.drawable.habit_star)
                 val done = h.dayState(today).isDone
                 val amount = h.logOf(today)?.amount ?: 0
                 val target = h.goalFor(today)?.targetAmount ?: 1
@@ -81,7 +97,7 @@ class QuickWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ))
             }
-            manager.updateAppWidget(ids, views)
+            return views
         }
     }
 }
