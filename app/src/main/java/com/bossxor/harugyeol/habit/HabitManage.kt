@@ -1,6 +1,7 @@
 package com.bossxor.harugyeol.habit
 
 import com.bossxor.harugyeol.AppData
+import com.bossxor.harugyeol.extra.withoutHabitRefs
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -70,7 +71,7 @@ fun AppData.unarchiveHabit(id: String, now: Long): AppData = mapHabit(id) { it.c
 
 fun AppData.deleteHabit(id: String): AppData {
     if (timer?.habitId == id) fail("실행 중인 타이머를 먼저 저장하거나 버려 주세요")
-    return copy(habits = habits.filter { it.id != id })
+    return copy(habits = habits.filter { it.id != id }).withoutHabitRefs(id)
 }
 
 /** 보관하지 않은 습관 목록 안에서 한 칸 이동한다 */

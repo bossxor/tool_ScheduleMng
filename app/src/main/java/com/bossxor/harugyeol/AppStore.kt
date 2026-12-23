@@ -20,7 +20,7 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-const val SCHEMA_VERSION = 2
+const val SCHEMA_VERSION = 3
 
 @Serializable
 data class DailySummary(val enabled: Boolean = false, val time: String = "20:30")
@@ -38,6 +38,9 @@ data class AppData(
     val tasks: List<Task> = emptyList(),
     val lists: List<com.bossxor.harugyeol.task.TaskList> = com.bossxor.harugyeol.task.defaultTaskLists(),
     val tags: List<com.bossxor.harugyeol.task.TaskTag> = emptyList(),
+    val dayNotes: List<com.bossxor.harugyeol.extra.DayNote> = emptyList(),
+    val routines: List<com.bossxor.harugyeol.extra.Routine> = emptyList(),
+    val challenges: List<com.bossxor.harugyeol.extra.Challenge> = emptyList(),
 )
 
 class StoreException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -111,7 +114,8 @@ class AppStore private constructor(private val file: File, initial: AppData, pri
     /** schema 1 원문을 최초 변경 전에 한 번 보존한다. 보존 실패 시 변경도 하지 않는다. */
     private fun preserveMigration() {
         if (!migrationPending) return
-        val original = File(file.parentFile, "migration-v1.json")
+        val from = json.parseToJsonElement(file.readText()).jsonObject["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 1
+        val original = File(file.parentFile, "migration-v$from.json")
         if (!original.exists()) Files.copy(file.toPath(), original.toPath())
         migrationPending = false
     }
@@ -128,7 +132,7 @@ class AppStore private constructor(private val file: File, initial: AppData, pri
             }
             if (data.schemaVersion > SCHEMA_VERSION) throw StoreException("더 새 버전의 데이터예요")
             val legacy = try {
-                json.parseToJsonElement(file.readText()).jsonObject["schemaVersion"]?.jsonPrimitive?.intOrNull == 1
+                json.parseToJsonElement(file.readText()).jsonObject["schemaVersion"]?.jsonPrimitive?.intOrNull?.let { it < SCHEMA_VERSION } == true
             } catch (_: Exception) { false }
             return AppStore(file, data, legacy)
         }

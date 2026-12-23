@@ -27,7 +27,7 @@ class RecoveryMigrationTest {
         val original = """{ "schemaVersion":1, "tasks":[{"id":"old","title":"기존 작업","createdAt":7,"updatedAt":8}] }""".toByteArray()
         file().writeBytes(original)
         val store = AppStore.open(file())
-        assertEquals(2, store.state.value.schemaVersion)
+        assertEquals(SCHEMA_VERSION, store.state.value.schemaVersion)
         assertEquals(INBOX_ID, store.state.value.tasks.single().listId)
         assertArrayEquals(original, file().readBytes())
         assertFalse(File(temporary.root, "migration-v1.json").exists())

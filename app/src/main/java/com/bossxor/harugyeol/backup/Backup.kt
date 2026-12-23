@@ -80,6 +80,10 @@ object Backup {
             if ((t.state == TimerState.RUNNING) != (t.segmentStartedElapsedMs != null)) bad("타이머 상태가 올바르지 않아요")
         }
         if (d.lists.count { it.isInbox } != 1 || d.lists.singleOrNull { it.isInbox }?.id != com.bossxor.harugyeol.task.INBOX_ID || d.lists.map { it.id }.distinct().size != d.lists.size || d.lists.any { it.id.isBlank() || it.name.trim().length !in 1..100 || (it.colorIndex != null && it.colorIndex !in 0..3) }) bad("목록 정보가 올바르지 않아요")
+        if (d.dayNotes.map { it.date }.distinct().size != d.dayNotes.size || d.dayNotes.any { it.mood !in 0..5 || it.text.length > 500 }) bad("날짜 메모가 올바르지 않아요")
+        val habitIds = d.habits.map { it.id }.toSet()
+        if (d.routines.map { it.id }.distinct().size != d.routines.size || d.routines.any { r -> r.name.trim().length !in 1..50 || r.habitIds.distinct().size != r.habitIds.size || !habitIds.containsAll(r.habitIds) }) bad("루틴 정보가 올바르지 않아요")
+        if (d.challenges.map { it.habitId }.distinct().size != d.challenges.size || d.challenges.any { it.habitId !in habitIds || it.days !in 1..365 }) bad("챌린지 정보가 올바르지 않아요")
         if (d.tags.map { it.id }.distinct().size != d.tags.size || d.tags.map { com.bossxor.harugyeol.task.normalizedTagName(it.name) }.distinct().size != d.tags.size || d.tags.any { it.id.isBlank() || it.name.trim().length !in 1..50 || (it.colorIndex != null && it.colorIndex !in 0..3) }) bad("태그 정보가 올바르지 않아요")
         for (t in d.tasks) {
             try { d.validateTaskRelations(t.listId, t.tagIds, t.checklist) } catch (e: HabitInputException) { bad(e.message ?: "작업 관계가 올바르지 않아요") }

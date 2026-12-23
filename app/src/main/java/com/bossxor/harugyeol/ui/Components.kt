@@ -27,9 +27,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,12 +44,12 @@ import androidx.compose.ui.unit.dp
 import com.bossxor.harugyeol.habit.DayState
 import com.bossxor.harugyeol.habit.isDone
 
-/** 부드러운 카드: 얇은 경계와 작은 그림자를 사용한다. */
+/** 굵은 윤곽선 + 번짐 없는 오프셋 그림자 카드 (docs/design-system.md 4절) */
 @Composable
 fun PopCard(
     modifier: Modifier = Modifier,
     fill: Color = LocalHaru.current.surface,
-    shadow: Color = Color(0xFF19263D),
+    shadow: Color = if (LocalHaru.current.dark) Color.Black else LocalHaru.current.outline,
     radius: Dp = 20.dp,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -57,14 +57,14 @@ fun PopCard(
 ) {
     val c = LocalHaru.current
     val shape = RoundedCornerShape(radius)
-    Box(modifier) {
+    Box(modifier.padding(end = 4.dp, bottom = 4.dp)) {
+        Box(Modifier.matchParentSize().offset(4.dp, 4.dp).background(shadow, shape))
         Box(
             Modifier
                 .fillMaxWidth()
-                .shadow(if (c.dark) 0.dp else 3.dp, shape, clip = false, ambientColor = shadow.copy(alpha = 0.08f), spotColor = shadow.copy(alpha = 0.10f))
                 .clip(shape)
                 .background(fill)
-                .border(1.dp, c.outline, shape)
+                .border(2.dp, c.outline, shape)
                 .then(
                     if (onClick != null || onLongClick != null)
                         Modifier.combinedClickable(
@@ -97,7 +97,7 @@ fun PillButton(
             .widthIn(min = 48.dp)
             .clip(shape)
             .background(fill, shape)
-            .border(1.dp, if (fill == c.surface) c.outline else fill.copy(alpha = 0.65f), shape)
+            .border(2.dp, c.outline, shape)
             .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
