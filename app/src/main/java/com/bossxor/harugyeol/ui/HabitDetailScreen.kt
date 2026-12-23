@@ -1,5 +1,6 @@
 package com.bossxor.harugyeol.ui
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,29 +82,34 @@ fun HabitDetailScreen(
     val unit = if (streak.unit == StreakUnit.WEEK) "주" else "일"
 
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        TopBar(habit.name, onBack) {
-            if (!readOnly) {
-            Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onEdit).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                Text("편집", style = HaruType.body, color = c.textSub)
-            }
-            Box(Modifier.heightIn(min = 48.dp).clickable { confirmArchive = true }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                Text("보관", style = HaruType.body, color = c.textSub)
-            }
-            }
-        }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (habit.iconKey == null) Sticker(habit.name, p, DayState.ACHIEVED, 1f, 72.dp)
-                else HabitArtIcon(habit.iconKey, Modifier.size(72.dp))
-                Column {
-                    Text(habit.goalLabel(), style = HaruType.headline, color = c.text)
-                    Text("${habit.startDate.monthValue}월 ${habit.startDate.dayOfMonth}일부터", style = HaruType.bodyS, color = c.textSub)
+            ColorField(p.fill, Modifier.fullBleed()) {
+                FieldTopBar(habit.name, p.onFill, onBack) {
+                    if (!readOnly) {
+                        Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onEdit).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                            Text("편집", style = HaruType.button, color = p.onFill)
+                        }
+                        Box(Modifier.heightIn(min = 48.dp).clickable { confirmArchive = true }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                            Text("보관", style = HaruType.button, color = p.onFill)
+                        }
+                    }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.size(150.dp).background(Color.White, CircleShape).border(3.dp, Ink, CircleShape), contentAlignment = Alignment.Center) {
+                        if (habit.iconKey != null) HabitArtIcon(habit.iconKey, Modifier.size(100.dp))
+                        else Text(habit.name.take(1), style = HaruType.display, color = Ink)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("${streak.current}$unit", style = HaruType.display.copy(fontSize = 56.sp, lineHeight = 64.sp), color = p.onFill)
+                        Text("연속 달성 중", style = HaruType.title, color = p.onFill)
+                        Tag(habit.goalLabel(), Sun)
+                    }
+                }
+                Text("${habit.startDate.monthValue}월 ${habit.startDate.dayOfMonth}일부터", style = HaruType.number, color = p.onFill)
             }
-            PillButton("습관 삭제", c.errorBg, c.errorText, Modifier.fillMaxWidth()) { deleteError = null; confirmDelete = true }
             initialDate?.takeIf { !it.isAfter(today) && !it.isBefore(habit.startDate) }?.let { date ->
                 PopCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,15 +134,14 @@ fun HabitDetailScreen(
                     if (readOnly) " (보관 중에는 울리지 않아요)" else "",
                 style = HaruType.bodyS, color = c.textSub,
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatCard("현재 연속", "${streak.current}$unit", Modifier.weight(1f))
-                StatCard("최장 연속", "${streak.longest}$unit", Modifier.weight(1f))
-                StatCard(
-                    if (showMonthRate) "이번 달 달성률" else "전체 달성률",
-                    rate?.let { "${it.percent}%" } ?: "–",
-                    Modifier.weight(1f),
-                    onClick = { showMonthRate = !showMonthRate },
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ColorStat("최장 연속", "${streak.longest}$unit", "ms_30", HabitPalettes[2], Modifier.weight(1f))
+                PopCard(Modifier.weight(1f), fill = HabitPalettes[3].fill, onClick = { showMonthRate = !showMonthRate }) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(14.dp), verticalArrangement = Arrangement.Bottom) {
+                        Text(if (showMonthRate) "이번 달 달성" else "전체 달성", style = HaruType.headline, color = Color.White)
+                        Text(rate?.let { "${it.percent}%" } ?: "–", style = HaruType.display, color = Color.White)
+                    }
+                }
             }
             extra()
             if (rate == null) Text("집계할 기록이 아직 없어요", style = HaruType.bodyS, color = c.textSub)
@@ -163,6 +168,7 @@ fun HabitDetailScreen(
                 }
             }
             if (!readOnly) Text("날짜를 누르면 기록을 고치거나 건너뛸 수 있어요", style = HaruType.bodyS, color = c.textSub)
+            PillButton("습관 삭제", c.errorBg, c.errorText, Modifier.fillMaxWidth()) { deleteError = null; confirmDelete = true }
         }
     }
 

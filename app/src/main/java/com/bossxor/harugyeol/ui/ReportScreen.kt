@@ -1,5 +1,7 @@
 package com.bossxor.harugyeol.ui
 
+import com.bossxor.harugyeol.habit.streak
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -37,24 +39,32 @@ fun ReportScreen(data: AppData, today: LocalDate, onOpen: (String) -> Unit) {
     }
     val notes = data.dayNotes.sortedByDescending { it.date }.take(7)
 
-    Column(Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("리포트", style = HaruType.title, color = c.text)
+    Column(Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        val green = HabitPalettes[3]
+        ColorField(green.fill, Modifier.fullBleed()) {
+            Text("리포트", style = HaruType.title, color = green.onFill)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("이번 주", style = HaruType.title, color = green.onFill)
+                    Text(week.thisWeek?.let { "$it%" } ?: "–", style = HaruType.display.copy(fontSize = 64.sp, lineHeight = 72.sp), color = green.onFill)
+                }
+                HabitArtIcon("ms_30", Modifier.size(130.dp))
+            }
+            if (week.thisWeek != null && week.lastWeek != null) {
+                val diff = week.thisWeek - week.lastWeek
+                Tag(if (diff > 0) "지난주보다 ${diff}%p 올랐어요" else if (diff < 0) "지난주보다 ${-diff}%p 낮아요" else "지난주와 같아요", Sun)
+            }
+        }
         if (data.habits.isEmpty()) {
             HabitArtIcon("state_empty_habits", Modifier.size(140.dp).align(Alignment.CenterHorizontally))
             Text("습관을 만들고 기록하면 여기에 쌓여요", style = HaruType.body, color = c.textSub)
             return@Column
         }
 
+        val longest = remember(data.habits, today) { data.habits.maxOfOrNull { it.streak(today).longest } ?: 0 }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigStat("이번 주", week.thisWeek?.let { "$it%" } ?: "–", HabitPalettes[1], Modifier.weight(1f))
-            BigStat("지난주 같은 때", week.lastWeek?.let { "$it%" } ?: "–", HabitPalettes[2], Modifier.weight(1f))
-        }
-        if (week.thisWeek != null && week.lastWeek != null) {
-            val diff = week.thisWeek - week.lastWeek
-            Text(
-                if (diff > 0) "지난주보다 ${diff}%p 올랐어요" else if (diff < 0) "지난주보다 ${-diff}%p 낮아요. 다시 채워 봐요" else "지난주와 같아요",
-                style = HaruType.headline, color = c.text,
-            )
+            ColorStat("최고 요일", best?.let { "${"월화수목금토일"[it.first.value - 1]}요일" } ?: "–", "star", HabitPalettes[2], Modifier.weight(1f))
+            ColorStat("최장 연속", "$longest", "ic_fire", HabitPalettes[0], Modifier.weight(1f))
         }
 
         PopCard(Modifier.fillMaxWidth()) {
@@ -79,18 +89,6 @@ fun ReportScreen(data: AppData, today: LocalDate, onOpen: (String) -> Unit) {
                                 )
                             }
                         }
-                    }
-                }
-            }
-        }
-
-        best?.let { (day, percent) ->
-            PopCard(Modifier.fillMaxWidth(), fill = HabitPalettes[3].tintBg(c)) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HabitArtIcon("star", Modifier.size(48.dp))
-                    Column {
-                        Text("가장 잘 지키는 요일", style = HaruType.bodyS, color = c.textSub)
-                        Text("${"월화수목금토일"[day.value - 1]}요일 · $percent%", style = HaruType.title, color = c.text)
                     }
                 }
             }
@@ -130,17 +128,6 @@ fun ReportScreen(data: AppData, today: LocalDate, onOpen: (String) -> Unit) {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun BigStat(label: String, value: String, p: HabitPalette, modifier: Modifier) {
-    val c = LocalHaru.current
-    PopCard(modifier, fill = p.tintBg(c)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(value, style = HaruType.display, color = p.accent(c))
-            Text(label, style = HaruType.bodyS, color = c.textSub)
         }
     }
 }
