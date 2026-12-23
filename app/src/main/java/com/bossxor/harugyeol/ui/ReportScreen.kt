@@ -60,6 +60,7 @@ fun ReportScreen(data: AppData, today: LocalDate, onOpen: (String) -> Unit) {
         PopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("달성 잔디 · 최근 ${WEEKS}주", style = HaruType.headline, color = c.text)
+                Text("진한 칸일수록 그날 많이 달성했어요", style = HaruType.caption, color = c.textSub)
                 // 열 = 주, 행 = 월~일. 진할수록 그날 많이 달성했다.
                 Row(Modifier.fillMaxWidth().semantics { contentDescription = "최근 ${WEEKS}주 달성 잔디" }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     scores.chunked(7).forEach { weekDays ->

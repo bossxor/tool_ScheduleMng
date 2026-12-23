@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -351,6 +352,7 @@ class MainActivity : ComponentActivity() {
                 }
                 var calendarDate by remember { mutableStateOf<LocalDate?>(null) }
                 var timerTarget by remember { mutableStateOf<String?>(null) }
+                var returnRoutine by rememberSaveable { mutableStateOf<String?>(null) }
                 var snapshotConfirm by remember { mutableStateOf(false) }
                 var restoreBusy by remember { mutableStateOf(false) }
                 var celebration by remember { mutableStateOf(false) }
@@ -480,6 +482,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Screen.Organization -> Screen.Tasks
                         Screen.About -> Screen.Settings
+                        is Screen.Timer -> returnRoutine?.let { Screen.RoutineRun(it) } ?: Screen.Habits
                         is Screen.RoutineEdit -> s.id?.let { Screen.RoutineRun(it) } ?: Screen.Habits
                         else -> Screen.Habits
                     }
@@ -501,17 +504,13 @@ class MainActivity : ComponentActivity() {
                                 data, today.value, actions,
                                 onAdd = { screen = Screen.AddHabit },
                                 onOpen = { screen = Screen.Detail(it) },
-                                onTimer = { id -> if (data.timer != null && data.timer?.habitId != id) timerTarget = id else screen = Screen.Timer(id) },
+                                onTimer = { id -> returnRoutine = null; if (data.timer != null && data.timer?.habitId != id) timerTarget = id else screen = Screen.Timer(id) },
                                 onArchive = { screen = Screen.Archive },
                                 onStickers = { screen = Screen.Stickers },
                                 onDate = { calendarDate = it; screen = Screen.Calendar },
                                 banner = banner.value,
-                                extras = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        MoodCard(data, today.value) { mood, text -> change { it.setDayNote(today.value, mood, text, today.value) } }
-                                        RoutineRow(data, onRun = { screen = Screen.RoutineRun(it) }, onNew = { screen = Screen.RoutineEdit(null) })
-                                    }
-                                },
+                                extras = { RoutineRow(data, onRun = { screen = Screen.RoutineRun(it) }, onNew = { screen = Screen.RoutineEdit(null) }) },
+                                footer = { MoodCard(data, today.value) { mood, text -> change { it.setDayNote(today.value, mood, text, today.value) } } },
                             )
 
                             Screen.Report -> ReportScreen(data, today.value) { screen = Screen.Detail(it) }
@@ -535,7 +534,7 @@ class MainActivity : ComponentActivity() {
                                     onEdit = { screen = Screen.RoutineEdit(routine.id) },
                                     onCheck = { id -> actions.setTotal(id, 1) },
                                     onPlusOne = { id -> actions.addAmount(id, 100) },
-                                    onTimer = { id -> if (data.timer != null && data.timer?.habitId != id) timerTarget = id else screen = Screen.Timer(id) },
+                                    onTimer = { id -> returnRoutine = routine.id; if (data.timer != null && data.timer?.habitId != id) timerTarget = id else screen = Screen.Timer(id) },
                                 )
                             }
 
@@ -856,7 +855,7 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     val screens = listOf(Screen.Habits, Screen.Tasks, Screen.Calendar, Screen.Report, Screen.Settings)
     val icons = listOf(R.drawable.ic_nav_habits, R.drawable.ic_nav_tasks, R.drawable.ic_nav_calendar, R.drawable.ic_nav_report, R.drawable.ic_nav_settings)
     val colors = listOf(0, 1, 2, 1, 3)
-    Row(Modifier.fillMaxWidth().background(c.surface).border(2.dp, c.outline, RoundedCornerShape(0.dp)).height(72.dp)) {
+    Row(Modifier.fillMaxWidth().background(c.surface).border(2.dp, c.outline, RoundedCornerShape(0.dp)).heightIn(min = 72.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
         tabs.forEachIndexed { i, label ->
             val active = current == screens[i]
             val p = HabitPalettes[colors[i]]
@@ -865,7 +864,7 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icons[i]), contentDescription = null,
                         modifier = Modifier.size(22.dp), tint = if (active) p.accent(c) else c.textSub)
-                    Text(label, style = HaruType.caption, color = if (active) p.accent(c) else c.textSub)
+                    Text(label, style = HaruType.caption, color = if (active) p.accent(c) else c.textSub, maxLines = 1, softWrap = false)
                 }
             }
         }

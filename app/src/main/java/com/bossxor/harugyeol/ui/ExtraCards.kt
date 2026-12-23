@@ -91,7 +91,7 @@ fun ChallengeCard(data: AppData, habit: Habit, today: LocalDate, onStart: (Int) 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     HabitArtIcon(if (complete) "ms_100" else "flag", Modifier.size(56.dp))
                     Column {
-                        Text(if (complete) "${ch.days}일 챌린지 완주!" else "${ch.days}일 챌린지", style = HaruType.headline, color = c.text)
+                        Text(if (complete) "${ch.days}일 챌린지 완주" else "${ch.days}일 챌린지", style = HaruType.headline, color = c.text)
                         Text("$done / ${ch.days}일 달성", style = HaruType.number, color = p.accent(c))
                     }
                 }

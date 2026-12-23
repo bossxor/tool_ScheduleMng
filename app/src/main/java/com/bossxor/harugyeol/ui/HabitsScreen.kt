@@ -76,6 +76,7 @@ fun HabitsScreen(
     onArchive: () -> Unit,
     onStickers: () -> Unit, onDate: (LocalDate) -> Unit, banner: String = "",
     extras: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit = {},
 ) {
     val c = LocalHaru.current
     val habits = data.habits.filter { it.archivedAt == null }.sortedBy { it.sortOrder }
@@ -166,6 +167,7 @@ fun HabitsScreen(
                         HabitCard(it, today, DayState.REST, actions, { onOpen(it.id) }, {}) {}
                     }
                 }
+                if (habits.isNotEmpty()) item { footer() }
             }
         }
         if (habits.isNotEmpty() && !reorder) {
@@ -254,10 +256,10 @@ private fun SummaryCard(habits: List<Habit>, states: Map<String, DayState>, toda
     val h = HabitPalettes[if (allDone) 3 else heroIndex]
     val streak = habits.map { it.streak(today) }.filter { it.unit == StreakUnit.DAY }.maxOfOrNull { it.current } ?: 0
     PopCard(Modifier.fillMaxWidth(), fill = h.tintBg(c)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (allDone) "오늘 완성!" else greeting, style = HaruType.headline, color = h.accent(c))
+                    Text(if (allDone) "오늘 완성" else greeting, style = HaruType.headline, color = h.accent(c))
                     Text(if (habits.isEmpty()) "작은 시작" else "$done / ${counted.size}", style = HaruType.display, color = c.text)
                     Text(
                         if (habits.isEmpty()) "첫 습관을 추가해 보세요." else if (counted.isEmpty()) "오늘은 쉬는 날이에요."
@@ -265,7 +267,7 @@ private fun SummaryCard(habits: List<Habit>, states: Map<String, DayState>, toda
                         style = HaruType.bodyS, color = c.textSub,
                     )
                 }
-                HabitArtIcon(if (allDone) "state_all_done" else heroKey, Modifier.size(104.dp))
+                HabitArtIcon(if (allDone) "state_all_done" else heroKey, Modifier.size(80.dp))
             }
             if (streak >= 2) Row(
                 Modifier.background(c.surface, RoundedCornerShape(16.dp)).border(2.dp, c.outline, RoundedCornerShape(16.dp))
@@ -275,7 +277,6 @@ private fun SummaryCard(habits: List<Habit>, states: Map<String, DayState>, toda
                 HabitArtIcon("ic_fire", Modifier.size(24.dp))
                 Text("${streak}일 연속 달성 중", style = HaruType.button, color = c.text)
             }
-            ProgressBar(progress, h)
             WeekStrip(habits, today, onDate)
             PillButton("모은 스티커 살펴보기  →", c.surface, c.text, Modifier.fillMaxWidth(), onClick = onStickers)
         }

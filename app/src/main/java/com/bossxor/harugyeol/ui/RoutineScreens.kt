@@ -67,7 +67,8 @@ fun RoutineRunScreen(
 ) {
     val c = LocalHaru.current
     val habits = routine.habitIds.mapNotNull { id -> data.habits.firstOrNull { it.id == id && it.archivedAt == null } }
-    var index by rememberSaveable(routine.id) { mutableStateOf(0) }
+    // 다시 들어오면 아직 안 한 습관부터 이어간다
+    var index by rememberSaveable(routine.id) { mutableStateOf(habits.indexOfFirst { !it.dayState(today).isDone }.coerceAtLeast(0)) }
     val doneCount = habits.count { it.dayState(today).isDone }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         TopBar(routine.name, onBack) { PillButton("편집", c.surface, c.text, onClick = onEdit) }
@@ -77,7 +78,7 @@ fun RoutineRunScreen(
         ) {
             if (index >= habits.size) {
                 HabitArtIcon("state_all_done", Modifier.size(160.dp))
-                Text(if (habits.isEmpty()) "진행할 습관이 없어요" else "루틴 끝!", style = HaruType.display, color = c.text)
+                Text(if (habits.isEmpty()) "진행할 습관이 없어요" else "루틴 끝", style = HaruType.display, color = c.text)
                 Text("$doneCount / ${habits.size}개 달성", style = HaruType.body, color = c.textSub)
                 PillButton("홈으로", HabitPalettes[1].fill, Color.White, Modifier.fillMaxWidth(), onClick = onBack)
                 if (habits.isNotEmpty()) PillButton("처음부터", c.surface, c.text, Modifier.fillMaxWidth()) { index = 0 }
