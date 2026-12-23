@@ -61,6 +61,7 @@ class DetailActions(
 fun HabitDetailScreen(
     habit: Habit, today: LocalDate, actions: DetailActions, onBack: () -> Unit,
     onEdit: () -> Unit, onArchive: () -> Unit, onCancelPending: () -> Unit, initialDate: LocalDate? = null, onDelete: suspend () -> String?,
+    extra: @Composable () -> Unit = {},
 ) {
     val c = LocalHaru.current
     val p = palette(habit.colorIndex)
@@ -137,6 +138,7 @@ fun HabitDetailScreen(
                     onClick = { showMonthRate = !showMonthRate },
                 )
             }
+            extra()
             if (rate == null) Text("집계할 기록이 아직 없어요", style = HaruType.bodyS, color = c.textSub)
             val skipped = if (showMonthRate) habit.skippedCount(month.atDay(1), month.atEndOfMonth())
             else habit.skippedCount(habit.startDate, today)

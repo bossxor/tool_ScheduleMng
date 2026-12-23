@@ -23,6 +23,7 @@ class HarugyeolApp : Application() {
                 store.state.collect { data ->
                     try { ReminderScheduler.rescheduleAll(this@HarugyeolApp, data, reset = first); first = false } catch (_: Exception) {}
                     try { TodayWidget.refresh(this@HarugyeolApp) } catch (_: Exception) {}
+                    try { com.bossxor.harugyeol.widget.QuickWidget.refresh(this@HarugyeolApp) } catch (_: Exception) {}
                 }
             } catch (_: StoreException) {}
         }

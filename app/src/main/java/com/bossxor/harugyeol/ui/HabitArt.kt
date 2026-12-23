@@ -87,6 +87,11 @@ object HabitArt {
         "hero_evening" to R.drawable.habit_hero_evening,
         "hero_night" to R.drawable.habit_hero_night,
         "ic_fire" to R.drawable.habit_ic_fire,
+        "mood_1" to R.drawable.habit_mood_1,
+        "mood_2" to R.drawable.habit_mood_2,
+        "mood_3" to R.drawable.habit_mood_3,
+        "mood_4" to R.drawable.habit_mood_4,
+        "mood_5" to R.drawable.habit_mood_5,
     )
 }
 

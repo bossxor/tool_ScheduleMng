@@ -51,6 +51,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.bossxor.harugyeol.extra.deleteRoutine
+import com.bossxor.harugyeol.extra.endChallenge
+import com.bossxor.harugyeol.extra.saveRoutine
+import com.bossxor.harugyeol.extra.setDayNote
+import com.bossxor.harugyeol.extra.startChallenge
+import com.bossxor.harugyeol.ui.ChallengeCard
+import com.bossxor.harugyeol.ui.MoodCard
+import com.bossxor.harugyeol.ui.ReportScreen
+import com.bossxor.harugyeol.ui.RoutineEditScreen
+import com.bossxor.harugyeol.ui.RoutineRow
+import com.bossxor.harugyeol.ui.RoutineRunScreen
 import com.bossxor.harugyeol.backup.Backup
 import com.bossxor.harugyeol.backup.BackupException
 import com.bossxor.harugyeol.habit.saveHabitMetadata
@@ -144,9 +155,12 @@ sealed interface Screen {
     data object Stickers : Screen
     data class RecordHabit(val id: String, val date: LocalDate) : Screen
     data object Trash : Screen
+    data object Report : Screen
+    data class RoutineEdit(val id: String?) : Screen
+    data class RoutineRun(val id: String) : Screen
 }
 
-private val tabs = listOf("습관" to 0, "할 일" to 1, "캘린더" to 2, "설정" to 3)
+private val tabs = listOf("습관", "할 일", "캘린더", "리포트", "설정")
 
 class MainActivity : ComponentActivity() {
     private val taskEditorModel: TaskEditorViewModel by viewModels()
@@ -454,7 +468,7 @@ class MainActivity : ComponentActivity() {
                 )
 
                 val tabStates = rememberSaveableStateHolder()
-                val isTab = screen is Screen.Habits || screen is Screen.Tasks || screen is Screen.Calendar || screen is Screen.Settings
+                val isTab = screen is Screen.Habits || screen is Screen.Tasks || screen is Screen.Calendar || screen is Screen.Report || screen is Screen.Settings
                 BackHandler(enabled = screen != Screen.Habits) {
                     screen = when (val s = screen) {
                         is Screen.Detail -> if (s.date != null) Screen.Calendar else Screen.Habits
@@ -466,6 +480,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Screen.Organization -> Screen.Tasks
                         Screen.About -> Screen.Settings
+                        is Screen.RoutineEdit -> s.id?.let { Screen.RoutineRun(it) } ?: Screen.Habits
                         else -> Screen.Habits
                     }
                 }
@@ -491,7 +506,38 @@ class MainActivity : ComponentActivity() {
                                 onStickers = { screen = Screen.Stickers },
                                 onDate = { calendarDate = it; screen = Screen.Calendar },
                                 banner = banner.value,
+                                extras = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        MoodCard(data, today.value) { mood, text -> change { it.setDayNote(today.value, mood, text, today.value) } }
+                                        RoutineRow(data, onRun = { screen = Screen.RoutineRun(it) }, onNew = { screen = Screen.RoutineEdit(null) })
+                                    }
+                                },
                             )
+
+                            Screen.Report -> ReportScreen(data, today.value) { screen = Screen.Detail(it) }
+
+                            is Screen.RoutineEdit -> RoutineEditScreen(
+                                data, data.routines.firstOrNull { it.id == s.id },
+                                onBack = { screen = s.id?.let { Screen.RoutineRun(it) } ?: Screen.Habits },
+                                onSave = { name, ids -> scope.launch {
+                                    try { store.update { it.saveRoutine(s.id, name, ids) }; screen = Screen.Habits }
+                                    catch (e: Exception) { toast(e.message ?: "저장하지 못했어요") }
+                                } },
+                                onDelete = { change { d -> d.deleteRoutine(s.id.orEmpty()) }; screen = Screen.Habits },
+                            )
+
+                            is Screen.RoutineRun -> {
+                                val routine = data.routines.firstOrNull { it.id == s.id }
+                                if (routine == null) LaunchedEffect(s.id) { screen = Screen.Habits }
+                                else RoutineRunScreen(
+                                    data, routine, today.value,
+                                    onBack = { screen = Screen.Habits },
+                                    onEdit = { screen = Screen.RoutineEdit(routine.id) },
+                                    onCheck = { id -> actions.setTotal(id, 1) },
+                                    onPlusOne = { id -> actions.addAmount(id, 100) },
+                                    onTimer = { id -> if (data.timer != null && data.timer?.habitId != id) timerTarget = id else screen = Screen.Timer(id) },
+                                )
+                            }
 
                             Screen.Tasks -> tabStates.SaveableStateProvider("tasks") { TasksScreen(
                                 data, today.value,
@@ -548,6 +594,11 @@ class MainActivity : ComponentActivity() {
                                 val h = data.habits.firstOrNull { it.id == s.id }
                                 if (h == null) screen = Screen.Habits else HabitDetailScreen(
                                     h, today.value, detailActions, initialDate = s.date,
+                                    extra = { data.habits.firstOrNull { it.id == s.id }?.let { habit ->
+                                        ChallengeCard(data, habit, today.value,
+                                            onStart = { days -> change { it.startChallenge(habit.id, days, today.value) } },
+                                            onEnd = { change { it.endChallenge(habit.id) } })
+                                    } },
                                     onDelete = {
                                         try {
                                             withContext(Dispatchers.IO) { store.update { it.deleteHabit(h.id) } }
@@ -802,14 +853,15 @@ class MainActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     val c = LocalHaru.current
-    val screens = listOf(Screen.Habits, Screen.Tasks, Screen.Calendar, Screen.Settings)
-    val icons = listOf(R.drawable.ic_nav_habits, R.drawable.ic_nav_tasks, R.drawable.ic_nav_calendar, R.drawable.ic_nav_settings)
-    val p = HabitPalettes[1]
-    Row(Modifier.fillMaxWidth().background(c.surface).border(1.dp, c.outline, RoundedCornerShape(0.dp)).height(72.dp)) {
-        tabs.forEachIndexed { i, (label, _) ->
+    val screens = listOf(Screen.Habits, Screen.Tasks, Screen.Calendar, Screen.Report, Screen.Settings)
+    val icons = listOf(R.drawable.ic_nav_habits, R.drawable.ic_nav_tasks, R.drawable.ic_nav_calendar, R.drawable.ic_nav_report, R.drawable.ic_nav_settings)
+    val colors = listOf(0, 1, 2, 1, 3)
+    Row(Modifier.fillMaxWidth().background(c.surface).border(2.dp, c.outline, RoundedCornerShape(0.dp)).height(72.dp)) {
+        tabs.forEachIndexed { i, label ->
             val active = current == screens[i]
+            val p = HabitPalettes[colors[i]]
             Box(Modifier.weight(1f).fillMaxSize().clickable(role = androidx.compose.ui.semantics.Role.Tab, onClickLabel = label) { onSelect(screens[i]) }, contentAlignment = Alignment.Center) {
-                Column(Modifier.background(if (active) p.tintBg(c) else Color.Transparent, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 6.dp),
+                Column(Modifier.background(if (active) p.tintBg(c) else Color.Transparent, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icons[i]), contentDescription = null,
                         modifier = Modifier.size(22.dp), tint = if (active) p.accent(c) else c.textSub)

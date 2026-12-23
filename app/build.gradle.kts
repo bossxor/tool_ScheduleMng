@@ -21,8 +21,8 @@ android {
         applicationId = "com.bossxor.harugyeol"
         minSdk = 33
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.1.3"
+        versionCode = 6
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -37,6 +37,8 @@ android {
     }
 
     buildTypes {
+        // 개발 확인용: 실사용 앱과 데이터가 섞이지 않게 다른 패키지로 설치한다
+        debug { applicationIdSuffix = ".dev" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

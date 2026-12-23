@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_quick_background" android:orientation="vertical" android:padding="12dp">
+    <TextView android:id="@+id/quick_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="하루결 · 오늘 습관" android:textColor="#2C2C2A" android:textSize="14sp" android:textStyle="bold" />
+    <TextView android:id="@+id/quick_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="오늘 기록할 습관이 없어요" android:textColor="#5F5E5A" android:visibility="gone" />
+    <LinearLayout android:id="@+id/quick_row_1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/quick_name_1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#2C2C2A" android:textSize="15sp" />
+        <Button android:id="@+id/quick_button_1" android:layout_width="72dp" android:layout_height="match_parent" android:minHeight="0dp" android:textColor="#2C2C2A" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/quick_row_2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/quick_name_2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#2C2C2A" android:textSize="15sp" />
+        <Button android:id="@+id/quick_button_2" android:layout_width="72dp" android:layout_height="match_parent" android:minHeight="0dp" android:textColor="#2C2C2A" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/quick_row_3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/quick_name_3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#2C2C2A" android:textSize="15sp" />
+        <Button android:id="@+id/quick_button_3" android:layout_width="72dp" android:layout_height="match_parent" android:minHeight="0dp" android:textColor="#2C2C2A" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/quick_row_4" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/quick_name_4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#2C2C2A" android:textSize="15sp" />
+        <Button android:id="@+id/quick_button_4" android:layout_width="72dp" android:layout_height="match_parent" android:minHeight="0dp" android:textColor="#2C2C2A" android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

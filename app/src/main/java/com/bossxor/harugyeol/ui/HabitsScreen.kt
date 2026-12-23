@@ -75,6 +75,7 @@ fun HabitsScreen(
     onAdd: () -> Unit, onOpen: (String) -> Unit, onTimer: (String) -> Unit,
     onArchive: () -> Unit,
     onStickers: () -> Unit, onDate: (LocalDate) -> Unit, banner: String = "",
+    extras: @Composable () -> Unit = {},
 ) {
     val c = LocalHaru.current
     val habits = data.habits.filter { it.archivedAt == null }.sortedBy { it.sortOrder }
@@ -135,6 +136,7 @@ fun HabitsScreen(
                 }
             } else {
                 if (habits.isNotEmpty()) item { SummaryCard(habits, states, today, onStickers, onDate) }
+                if (habits.isNotEmpty()) item { extras() }
                 if (habits.isEmpty()) {
                     item {
                         Column(
