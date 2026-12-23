@@ -270,15 +270,19 @@ private fun HeroHeader(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (allDone) "오늘 완성" else greeting, style = HaruType.title, color = field.onFill)
-                Text(if (counted.isEmpty()) "쉬는 날" else "$done/${counted.size}", style = HaruType.display.copy(fontSize = 64.sp, lineHeight = 72.sp), color = field.onFill)
+                Text(if (counted.isEmpty()) "쉬는 날" else "$done/${counted.size}", style = HaruType.display.copy(fontSize = 56.sp, lineHeight = 60.sp), color = field.onFill)
             }
-            HabitArtIcon(if (allDone) "state_all_done" else heroKey, Modifier.size(140.dp))
+            HabitArtIcon(if (allDone) "state_all_done" else heroKey, Modifier.size(108.dp))
         }
-        if (streak >= 2) Tag("${streak}일 연속 달성", art = "ic_fire")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (streak >= 2) Tag("${streak}일 연속", art = "ic_fire")
+            Box(Modifier.heightIn48().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onStickers), contentAlignment = Alignment.Center) {
+                Tag("모은 스티커", Color.White, "star")
+            }
+        }
         PopCard(Modifier.fillMaxWidth()) {
             Box(Modifier.padding(10.dp)) { WeekStrip(habits, today, onDate) }
         }
-        PillButton("모은 스티커 살펴보기", Color.White, Ink, Modifier.fillMaxWidth(), onClick = onStickers)
     }
 }
 
@@ -380,7 +384,7 @@ private fun HabitCard(
                     Box(
                         Modifier.size(48.dp).clickable(onClickLabel = "더보기") { menu = true },
                         contentAlignment = Alignment.Center,
-                    ) { Text("⋮", style = HaruType.title, color = fg) }
+                    ) { Text("⋮", style = HaruType.number.copy(fontSize = 22.sp), color = fg) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         val canSkip = amount == 0L
                         DropdownMenuItem(

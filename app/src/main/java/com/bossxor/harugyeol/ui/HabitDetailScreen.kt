@@ -104,7 +104,7 @@ fun HabitDetailScreen(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("${streak.current}$unit", style = HaruType.display.copy(fontSize = 56.sp, lineHeight = 64.sp), color = p.onFill)
-                        Text("연속 달성 중", style = HaruType.title, color = p.onFill)
+                        Text(if (streak.current > 0) "연속 달성 중" else "오늘부터 다시", style = HaruType.title, color = p.onFill)
                         Tag(habit.goalLabel(), Sun)
                     }
                 }

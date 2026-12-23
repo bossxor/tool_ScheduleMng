@@ -61,10 +61,10 @@ fun ReportScreen(data: AppData, today: LocalDate, onOpen: (String) -> Unit) {
             return@Column
         }
 
-        val longest = remember(data.habits, today) { data.habits.maxOfOrNull { it.streak(today).longest } ?: 0 }
+        val longest = remember(data.habits, today) { data.habits.map { it.streak(today) }.filter { it.unit == com.bossxor.harugyeol.habit.StreakUnit.DAY }.maxOfOrNull { it.longest } ?: 0 }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ColorStat("최고 요일", best?.let { "${"월화수목금토일"[it.first.value - 1]}요일" } ?: "–", "star", HabitPalettes[2], Modifier.weight(1f))
-            ColorStat("최장 연속", "$longest", "ic_fire", HabitPalettes[0], Modifier.weight(1f))
+            ColorStat("최장 연속", "${longest}일", "ic_fire", HabitPalettes[0], Modifier.weight(1f))
         }
 
         PopCard(Modifier.fillMaxWidth()) {
