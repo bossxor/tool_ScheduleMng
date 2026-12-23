@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.bossxor.harugyeol.AppData
@@ -81,6 +82,11 @@ object HabitArt {
         "water" to R.drawable.habit_water,
         "workout" to R.drawable.habit_workout,
         "yoga" to R.drawable.habit_yoga,
+        "hero_morning" to R.drawable.habit_hero_morning,
+        "hero_day" to R.drawable.habit_hero_day,
+        "hero_evening" to R.drawable.habit_hero_evening,
+        "hero_night" to R.drawable.habit_hero_night,
+        "ic_fire" to R.drawable.habit_ic_fire,
     )
 }
 
@@ -122,7 +128,7 @@ object HabitArt {
                         Text("마일스톤 · 최장 ${streak.longest}${if (streak.unit == StreakUnit.WEEK) "주" else "일"}", style = HaruType.bodyS, color = c.textSub)
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             listOf(3, 7, 30, 100).forEach { n -> Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                                HabitArtIcon("ms_$n", Modifier.size(44.dp).then(if (streak.longest < n) Modifier.background(c.stripeBg) else Modifier))
+                                HabitArtIcon("ms_$n", Modifier.size(48.dp).then(if (streak.longest < n) Modifier.alpha(0.25f) else Modifier))
                                 Text("$n${if (streak.unit == StreakUnit.WEEK) "주" else "일"}${if (streak.longest >= n) " ✓" else ""}", style = HaruType.caption, color = c.textSub)
                             } }
                         }

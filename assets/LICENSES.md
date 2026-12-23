@@ -4,59 +4,64 @@ Tabler Icons · MIT · Copyright (c) 2020-2026 Paweł Kuna. 전체 허가문: as
 
 | 키 | 출처 | 라이선스 | 변경 | 날짜 |
 |---|---|---|---|---|
-| ball | [ball-football](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/ball-football.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| bike | [bike](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/bike.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| book | [book](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/book.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| camera | [camera](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/camera.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| check | [check](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/check.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| clean | [brush](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/brush.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| code | [code](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/code.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| coffee | [coffee](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/coffee.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| cook | [chef-hat](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/chef-hat.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| draw | [palette](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/palette.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| family | [users](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/users.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| flag | [flag](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/flag.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| fruit | [apple](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/apple.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| gratitude | [heart](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/heart.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| idea | [bulb](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/bulb.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| journal | [notebook](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/notebook.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| language | [language](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/language.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| laundry | [wash-machine](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/wash-machine.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| meditate | [peace](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/peace.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| money | [coin](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/coin.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| ms_100 | [rosette](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/rosette.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| ms_3 | [medal](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/medal.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| ms_30 | [trophy](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/trophy.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| ms_7 | [award](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/award.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| music | [music](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/music.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| no_alcohol | [glass-off](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/glass-off.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| no_smoke | [smoking-no](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/smoking-no.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| no_sugar | [candy-off](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/candy-off.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| pencil | [pencil](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/pencil.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| pet | [paw](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/paw.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| phone_off | [device-mobile-off](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/device-mobile-off.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| pill | [pill](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/pill.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| plant | [plant](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/plant.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| run | [run](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/run.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| save | [pig-money](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/pig-money.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| shower | [bath](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/bath.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| skin | [hand-stop](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/hand-stop.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| sleep | [moon](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/moon.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| smile | [mood-smile](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/mood-smile.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| star | [star](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/star.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| state_all_done | [confetti](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/confetti.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| state_empty_archive | [archive](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/archive.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| state_empty_habits | [seedling](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/seedling.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| state_empty_search | [search](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/search.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| state_empty_tasks | [clipboard-list](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/clipboard-list.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| state_empty_trash | [trash](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/trash.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| state_update | [download](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/download.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| steps | [stairs](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/stairs.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| swim | [swimming](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/swimming.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| tooth | [dental](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/dental.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| vegetable | [carrot](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/carrot.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| wake | [sunrise](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/sunrise.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| walk | [walk](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/walk.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| water | [droplet](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/droplet.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| workout | [barbell](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/barbell.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
-| yoga | [yoga](https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/yoga.svg) | MIT | SVG→VectorDrawable, stroke blue | 2026-10-12 |
+| ball | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| bike | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| book | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| camera | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| check | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| clean | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| code | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| coffee | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| cook | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| draw | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| family | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| flag | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| fruit | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| gratitude | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| hero_day | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| hero_evening | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| hero_morning | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| hero_night | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| ic_fire | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| idea | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| journal | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| language | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| laundry | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| meditate | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| money | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| ms_100 | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| ms_3 | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| ms_30 | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| ms_7 | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| music | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| no_alcohol | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable, 금지 표시 합성 | 2026-12-23 |
+| no_smoke | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| no_sugar | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable, 금지 표시 합성 | 2026-12-23 |
+| pencil | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| pet | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| phone_off | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| pill | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| plant | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| run | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| save | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| shower | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| skin | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| sleep | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| smile | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| star | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| state_all_done | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| state_empty_archive | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| state_empty_habits | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| state_empty_search | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| state_empty_tasks | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| state_empty_trash | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| state_update | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| steps | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| swim | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| tooth | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| vegetable | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| wake | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| walk | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| water | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| workout | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |
+| yoga | microsoft/fluentui-emoji (Flat) | MIT | SVG→VectorDrawable | 2026-12-23 |

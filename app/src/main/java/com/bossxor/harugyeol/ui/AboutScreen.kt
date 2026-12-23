@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("하루결 $version", style = HaruType.title, color = c.text)
             Text("개인용 오프라인 습관·일정 관리. 데이터는 이 기기에 저장되며 네트워크는 업데이트에만 사용해요.", style = HaruType.body, color = c.textSub)
-            Text("Android·Jetpack Compose·Kotlin·kotlinx.serialization/coroutines: Apache License 2.0. 글자체 Jua·Pretendard: SIL OFL 1.1. 그림 Tabler Icons: MIT, Paweł Kuna.", style = HaruType.bodyS, color = c.textSub)
+            Text("Android·Jetpack Compose·Kotlin·kotlinx.serialization/coroutines: Apache License 2.0. 글자체 Jua·Pretendard: SIL OFL 1.1. 그림 Fluent Emoji: MIT, Microsoft. 메뉴 아이콘 Tabler Icons: MIT, Paweł Kuna.", style = HaruType.bodyS, color = c.textSub)
             licenses.forEach { (name, text) ->
                 PillButton(name, c.surface, c.text) { open = if (open == name) null else name }
                 if (open == name) Text(text, style = HaruType.bodyS, color = c.text)

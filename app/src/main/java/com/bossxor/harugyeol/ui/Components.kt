@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -189,9 +190,13 @@ fun Sticker(name: String, p: HabitPalette, state: DayState, progress: Float, siz
                 else -> drawCircle(c.textSub, r - stroke / 2, style = Stroke(1.dp.toPx()))
             }
             val disc = if (state.isDone || state == DayState.PARTIAL) 0.74f else 0.82f
-            drawCircle(c.surface, r * disc, center)
+            // 컬러 그림은 어두운 모드에서도 흰 원판 위에 놓는다
+            drawCircle(if (iconKey != null) Color.White else c.surface, r * disc, center)
         }
-        if (iconKey != null && iconKey in HabitArt.drawables) HabitArtIcon(iconKey, Modifier.size(size * 0.55f)) else Text(
+        if (iconKey != null && iconKey in HabitArt.drawables) HabitArtIcon(
+            iconKey,
+            Modifier.size(size * 0.6f).alpha(if (state == DayState.REST || state == DayState.EMPTY || state == DayState.SKIPPED) 0.55f else 1f),
+        ) else Text(
             letter,
             style = HaruType.headline,
             color = c.text.copy(alpha = if (state == DayState.REST || state == DayState.EMPTY) 0.45f else 1f),
