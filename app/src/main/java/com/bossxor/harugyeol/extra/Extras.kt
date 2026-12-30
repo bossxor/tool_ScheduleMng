@@ -52,6 +52,7 @@ fun AppData.saveRoutine(id: String?, name: String, habitIds: List<String>): AppD
     val ids = habitIds.distinct().filter { hid -> habits.any { it.id == hid } }
     if (ids.isEmpty()) fail("습관을 하나 이상 골라 주세요")
     if (id == null) return copy(routines = routines + Routine(UUID.randomUUID().toString(), n, ids))
+    if (routines.none { it.id == id }) fail("루틴을 찾을 수 없어요")
     return copy(routines = routines.map { if (it.id == id) Routine(id, n, ids) else it })
 }
 

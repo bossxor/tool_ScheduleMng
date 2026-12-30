@@ -70,6 +70,18 @@
 
 업데이트할 때는 기존 앱을 삭제하지 않고 APK를 덮어 설치하세요. 설치 전 파일 백업을 권장합니다. 0.2.0부터 저장 형식이 schema 3이며, 0.2.x 백업은 0.1.x 앱에서 읽을 수 없습니다.
 
+### 개발용 설치·실행
+
+1. Android Studio 또는 Android SDK(API 37)·JDK 17을 준비합니다.
+2. 저장소 루트에서 디버그 APK를 빌드합니다. 디버그는 패키지 `com.bossxor.harugyeol.dev`로 설치되어 실사용 앱과 데이터가 섞이지 않습니다.
+
+```bash
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+3. Android Studio에서 `app` 구성을 실행해도 됩니다.
+
 ## 현재 상태
 
 **0.2.1**을 공개 배포했습니다. 리포트·루틴·챌린지·기분 메모와 홈 화면 위젯 디자인 개편이 포함됩니다.
@@ -91,10 +103,24 @@ Kotlin과 Jetpack Compose로 구현하며, 앱 내부 JSON 파일에 데이터�
 - [0.2.0 릴리스 노트](docs/release-notes-0.2.0.md)
 - [그림 출처와 라이선스](assets/LICENSES.md)
 
-### 로컬 검증
+### 로컬 검증·테스트
 
 ```bash
+# 단위 테스트 + 디버그 빌드 (CI build 워크플로와 동일)
 ./gradlew testDebugUnitTest assembleDebug
+
+# 검증용 패키지 빌드 (native-verification probe, applicationId=com.bossxor.harugyeol.verification)
+./gradlew -I verification/20261013-fixed/probe.init.gradle :app:assembleDebug
 ```
 
-릴리스 빌드는 저장소 밖 서명 키가 있을 때 `assembleRelease`로 확인합니다. 키와 `keystore.properties`는 커밋하지 않습니다.
+릴리스 빌드는 저장소 밖 서명 키가 있을 때 `assembleRelease`로 확인합니다. 키와 `keystore.properties`·`local.properties`는 커밋하지 않습니다.
+
+### 이번 PR 변경 요약 (주간 개선)
+
+- 루틴 수량 `+1`로 목표를 채우면 다음 습관으로 자동 진행
+- 빠른 기록 위젯 버튼마다 다른 `requestCode`로 PendingIntent 덮임 방지
+- 리포트 달성 잔디 칸별 TalkBack 설명
+- README·품질 메모를 0.2.1 기준으로 정리
+- native-verification 검증 빌드에서 debug `.dev` suffix 제거
+- 없는 루틴 id로 저장하면 오류로 거절
+- 수량·분 파싱, 입력 경계, 반복·백업 거절 경로 단위 테스트 보강
