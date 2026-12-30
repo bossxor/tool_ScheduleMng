@@ -2,7 +2,9 @@ gradle.beforeProject { p ->
     p.pluginManager.withPlugin('com.android.application') {
         def android = p.extensions.getByName('android')
         p.extensions.getByName('androidComponents').finalizeDsl { dsl ->
+            // 검증 APK는 고정 패키지를 쓴다. 제품 debug의 .dev suffix는 붙이지 않는다.
             dsl.defaultConfig.applicationId = 'com.bossxor.harugyeol.verification'
+            dsl.buildTypes.getByName('debug').applicationIdSuffix = null
         }
         android.sourceSets.getByName('debug').kotlin.srcDir(new File(p.rootDir, 'verification/20261013-fixed/android-src'))
         android.sourceSets.getByName('debug').manifest.srcFile(new File(p.rootDir, 'verification/20261013-fixed/AndroidManifest.xml'))

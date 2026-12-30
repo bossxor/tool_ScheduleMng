@@ -85,7 +85,15 @@ fun ReportScreen(data: AppData, today: LocalDate, onOpen: (String) -> Unit) {
                                             else -> HabitPalettes[3].fill.copy(alpha = 0.25f + 0.75f * s.ratio)
                                         },
                                         RoundedCornerShape(4.dp),
-                                    ).border(if (s?.date == today) 2.dp else 0.dp, if (s?.date == today) c.outline else Color.Transparent, RoundedCornerShape(4.dp)),
+                                    ).border(if (s?.date == today) 2.dp else 0.dp, if (s?.date == today) c.outline else Color.Transparent, RoundedCornerShape(4.dp))
+                                        .then(
+                                            if (s == null) Modifier
+                                            else Modifier.semantics {
+                                                contentDescription = "${s.date.monthValue}월 ${s.date.dayOfMonth}일, " +
+                                                    if (s.total == 0) "대상 없음"
+                                                    else "${s.done}/${s.total} 달성" + if (s.date == today) ", 오늘" else ""
+                                            },
+                                        ),
                                 )
                             }
                         }

@@ -2,7 +2,7 @@
 
 **하루의 습관과 할 일을 한곳에서 관리하는 개인용 Android 앱입니다.**
 
-[프로젝트 대시보드](https://bossxor.github.io/works-dashboard/) · [최신 릴리스](https://github.com/bossxor/tool_ScheduleMng/releases/latest) · [APK 다운로드](https://github.com/bossxor/tool_ScheduleMng/releases/download/v0.1.3/Harugyeol-0.1.3.apk)
+[프로젝트 대시보드](https://bossxor.github.io/works-dashboard/) · [최신 릴리스](https://github.com/bossxor/tool_ScheduleMng/releases/latest) · [APK 다운로드](https://github.com/bossxor/tool_ScheduleMng/releases/download/v0.2.1/Harugyeol-0.2.1.apk)
 
 물 마시기, 독서, 운동처럼 꾸준히 하고 싶은 일은 습관으로 기록하고, 날짜가 정해진 일은 할 일로 관리할 수 있습니다. 오늘의 진행 상황부터 지난 기록까지 달력과 스티커로 확인하세요.
 
@@ -23,6 +23,12 @@
 - 추천 습관, 그림 선택, 메모, 보관함으로 습관을 관리합니다.
 - 습관을 누른 뒤 **습관 삭제**로 필요 없는 습관과 기록을 삭제할 수 있습니다. 기본 샘플은 자동으로 추가하지 않습니다.
 
+### 루틴·챌린지·하루 메모
+
+- 여러 습관을 묶어 루틴으로 하나씩 진행할 수 있습니다.
+- 7·21·66일 챌린지로 달성 일수를 쌓을 수 있습니다. 연속이 아니어도 됩니다.
+- 오늘의 기분과 한 줄 메모를 남길 수 있습니다.
+
 ### 할 일과 반복 일정 관리하기
 
 - 날짜·시간·우선순위·메모를 지정하고 체크리스트를 붙일 수 있습니다.
@@ -32,18 +38,23 @@
 - 반복 작업의 완료 이력을 보관하고, 완료 직후 되돌리기를 지원합니다.
 - 삭제한 할 일은 휴지통에서 복원하거나 완전히 삭제할 수 있습니다.
 
+### 리포트로 흐름 보기
+
+- 최근 17주 달성 잔디, 이번 주와 지난주 비교, 최고 요일을 보여 줍니다.
+- 습관별 최근 30일 달성률을 확인할 수 있습니다.
+
 ### 알림과 위젯으로 확인하기
 
 - 습관별 알림, 하루 요약 알림과 할 일 알림을 제공합니다.
 - 할 일 알림에서 완료하거나 10분 미룰 수 있습니다.
 - 수량·시간 습관 알림에서 기록 화면을 열 수 있습니다.
-- 홈 화면 위젯에서 오늘의 습관·할 일 요약을 확인합니다.
+- 홈 화면 **오늘 요약** 위젯과 **빠른 기록** 위젯으로 오늘의 습관·할 일을 확인하거나 바로 기록합니다.
 - 잠금화면 알림의 기록 변경은 잠금 해제 후 실행됩니다. 잠금화면 위젯 배치는 기기의 지원 여부에 따라 달라집니다.
 
 ### 내 기록 보관하기
 
 - 파일 백업·복원과 내부 스냅샷 되돌리기를 지원합니다.
-- 밝은 테마, 네이비 다크모드, 시스템 테마와 달성 진동을 선택할 수 있습니다. 오늘 진행 요약과 아이콘 메뉴로 기록을 확인합니다.
+- 밝은 테마, 네이비 다크모드, 시스템 테마와 달성 진동을 선택할 수 있습니다.
 - 앱에서 GitHub의 새 릴리스를 확인하고 APK 업데이트를 설치할 수 있습니다.
 
 백업 파일은 암호화되지 않으며 개인 기록을 포함합니다. 안전한 위치에 보관하세요.
@@ -52,20 +63,30 @@
 
 **Android 13 이상**을 지원합니다.
 
-1. [최신 릴리스](https://github.com/bossxor/tool_ScheduleMng/releases/latest)에서 APK를 내려받아 설치합니다. 현재 공개 버전은 **0.1.3**입니다.
+1. [최신 릴리스](https://github.com/bossxor/tool_ScheduleMng/releases/latest)에서 APK를 내려받아 설치합니다. 현재 공개 버전은 **0.2.1**(versionCode 7)입니다.
 2. Android에서 요청하면 APK를 연 앱의 설치 권한을 허용합니다.
 3. 습관 또는 할 일을 추가하고, 알림을 사용하려면 알림 권한을 허용합니다.
 4. 설정에서 정확한 알람과 배터리 제한 상태를 확인합니다. 기기의 절전 설정에 따라 알림이 지연될 수 있습니다.
 
-업데이트할 때는 기존 앱을 삭제하지 않고 APK를 덮어 설치하세요. 설치 전 파일 백업을 권장합니다.
+업데이트할 때는 기존 앱을 삭제하지 않고 APK를 덮어 설치하세요. 설치 전 파일 백업을 권장합니다. 0.2.0부터 저장 형식이 schema 3이며, 0.2.x 백업은 0.1.x 앱에서 읽을 수 없습니다.
+
+### 개발용 설치·실행
+
+1. Android Studio 또는 Android SDK(API 37)·JDK 17을 준비합니다.
+2. 저장소 루트에서 디버그 APK를 빌드합니다. 디버그는 패키지 `com.bossxor.harugyeol.dev`로 설치되어 실사용 앱과 데이터가 섞이지 않습니다.
+
+```bash
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+3. Android Studio에서 `app` 구성을 실행해도 됩니다.
 
 ## 현재 상태
 
-첫 버전(M1)을 구현하고 **0.1.3을 공개 배포**했습니다. 97개 단위 테스트, 서명·R8 릴리스 빌드, GitHub Actions 빌드를 통과했습니다.
+**0.2.1**을 공개 배포했습니다. 리포트·루틴·챌린지·기분 메모와 홈 화면 위젯 디자인 개편이 포함됩니다.
 
-Galaxy S26 Ultra에서 실제 앱 업데이트·기록과 타이머 유지·재부팅 복구, 파일 백업·복원·스냅샷 되돌리기, 200% 글씨의 주요 화면을 확인했습니다.
-
-후속 수정 브랜치에서는 알림·저장·날짜·타이머 결함 5개를 수정했습니다. 단위 테스트 95개와 Android 13 에뮬레이터·S26 Ultra / Android 17 런타임 회귀 검증을 통과했습니다. 공개 APK에는 아직 반영되지 않았습니다. [수정·검증 보고](docs/five-fixes-20261013.md).
+Galaxy S26 Ultra에서 덮어 설치와 주요 화면을 확인했습니다. 단위 테스트와 서명·R8 릴리스 빌드, GitHub Actions 빌드를 통과한 기록을 유지합니다.
 
 Android 13 별도 기기·TalkBack 전체 음성 탐색·일부 설치 실패와 알림 복구 등 환경별 검증은 남아 있습니다. 프로젝트 대시보드는 [여기](https://bossxor.github.io/works-dashboard/)에서 열 수 있으며, 상세 구현·검증 결과는 [진행 기록](docs/progress.md)과 [남은 검증](docs/remaining-work.md)에 정리되어 있습니다.
 
@@ -78,5 +99,28 @@ Kotlin과 Jetpack Compose로 구현하며, 앱 내부 JSON 파일에 데이터�
 - [디자인 시스템](docs/design-system.md)
 - [화면 명세](docs/screen-specs.md)
 - [위젯·잠금화면 지원 범위](docs/widgets-lockscreen-design.md)
-- [0.1.3 릴리스 노트](docs/release-notes-0.1.3.md)
+- [0.2.1 릴리스 노트](docs/release-notes-0.2.1.md)
+- [0.2.0 릴리스 노트](docs/release-notes-0.2.0.md)
 - [그림 출처와 라이선스](assets/LICENSES.md)
+
+### 로컬 검증·테스트
+
+```bash
+# 단위 테스트 + 디버그 빌드 (CI build 워크플로와 동일)
+./gradlew testDebugUnitTest assembleDebug
+
+# 검증용 패키지 빌드 (native-verification probe, applicationId=com.bossxor.harugyeol.verification)
+./gradlew -I verification/20261013-fixed/probe.init.gradle :app:assembleDebug
+```
+
+릴리스 빌드는 저장소 밖 서명 키가 있을 때 `assembleRelease`로 확인합니다. 키와 `keystore.properties`·`local.properties`는 커밋하지 않습니다.
+
+### 이번 PR 변경 요약 (주간 개선)
+
+- 루틴 수량 `+1`로 목표를 채우면 다음 습관으로 자동 진행
+- 빠른 기록 위젯 버튼마다 다른 `requestCode`로 PendingIntent 덮임 방지
+- 리포트 달성 잔디 칸별 TalkBack 설명
+- README·품질 메모를 0.2.1 기준으로 정리
+- native-verification 검증 빌드에서 debug `.dev` suffix 제거
+- 없는 루틴 id로 저장하면 오류로 거절
+- 수량·분 파싱, 입력 경계, 반복·백업 거절 경로 단위 테스트 보강

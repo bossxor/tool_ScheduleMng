@@ -89,8 +89,9 @@ class QuickWidget : AppWidgetProvider() {
                     else -> "열기"
                 })
                 views.setOnClickPendingIntent(names[i], open)
+                // 행마다 다른 requestCode를 써서 버튼 액션이 서로 덮이지 않게 한다
                 views.setOnClickPendingIntent(buttons[i], if (done || h.measureType == MeasureType.DURATION) open else PendingIntent.getBroadcast(
-                    context, 0,
+                    context, i + 1,
                     Intent(context, QuickRecordReceiver::class.java)
                         .setData(Uri.Builder().scheme("haru").authority("quick").appendPath(h.id).appendPath(today.toString()).build())
                         .putExtra(EXTRA_HABIT, h.id).putExtra(EXTRA_DATE, today.toString()),
