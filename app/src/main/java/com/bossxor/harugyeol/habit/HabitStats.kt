@@ -22,10 +22,8 @@ fun Habit.streak(today: LocalDate): Streak {
 }
 
 private fun Habit.dailyStreak(today: LocalDate): Streak {
-    var current = 0
     var longest = 0
     var run = 0
-    var currentDone = false
     var d = startDate
     while (!d.isAfter(today)) {
         if (isWeekly(d)) { run = 0 } // 다른 단위의 구간은 이어 세지 않는다
@@ -36,8 +34,7 @@ private fun Habit.dailyStreak(today: LocalDate): Streak {
         longest = maxOf(longest, run)
         d = d.plusDays(1)
     }
-    current = run
-    return Streak(StreakUnit.DAY, current, longest)
+    return Streak(StreakUnit.DAY, run, longest)
 }
 
 private fun Habit.weeklyStreak(today: LocalDate): Streak {

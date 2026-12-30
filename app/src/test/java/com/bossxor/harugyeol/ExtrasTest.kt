@@ -66,4 +66,34 @@ class ExtrasTest {
         assertEquals(100, w.thisWeek)
         assertEquals(33, w.lastWeek)
     }
+
+    @Test fun `최고 요일은 최근 8주에서 달성률이 가장 높은 요일이다`() {
+        // 집계 구간(오늘 제외 8주)의 수요일만 달성
+        val from = today.minusWeeks(8)
+        val wednesdays = generateSequence(from) { it.plusDays(1) }
+            .takeWhile { it.isBefore(today) }
+            .filter { it.dayOfWeek == java.time.DayOfWeek.WEDNESDAY }
+            .toList()
+        val d = base(start = from).done(*wednesdays.toTypedArray())
+        val best = d.bestWeekday(today)
+        assertEquals(java.time.DayOfWeek.WEDNESDAY, best!!.first)
+        assertEquals(100, best.second)
+    }
+
+    @Test fun `챌린지 진행은 목표 일수를 넘지 않는다`() {
+        var d = base(start = mon.minusDays(20))
+        val id = d.habits.single().id
+        val days = (0..9).map { mon.minusDays(9L - it) }.toTypedArray()
+        d = d.startChallenge(id, 7, mon.minusDays(9)).done(*days)
+        assertEquals(7, d.habits.single().challengeProgress(d.challenges.single(), today))
+    }
+
+    @Test fun `루틴 편집은 없는 습관 id를 버리고 순서를 유지한다`() {
+        var d = base()
+        val id = d.habits.single().id
+        d = d.addHabit("물", 1, MeasureType.CHECK, null, GoalMode.DAILY, null, null, 1, mon, today, 1)
+        val water = d.habits.last().id
+        d = d.saveRoutine(null, "아침", listOf(water, "gone", id, water))
+        assertEquals(listOf(water, id), d.routines.single().habitIds)
+    }
 }

@@ -110,7 +110,11 @@ fun RoutineRunScreen(
                 state.isDone -> Tag("달성했어요", Sun, "check")
                 state == com.bossxor.harugyeol.habit.DayState.REST -> Tag("오늘은 쉬는 습관이에요")
                 h.measureType == MeasureType.CHECK -> PillButton("완료", Sun, Ink, Modifier.fillMaxWidth()) { onCheck(h.id); index++ }
-                h.measureType == MeasureType.QUANTITY -> PillButton("+1", Sun, Ink, Modifier.fillMaxWidth()) { onPlusOne(h.id) }
+                h.measureType == MeasureType.QUANTITY -> PillButton("+1", Sun, Ink, Modifier.fillMaxWidth()) {
+                    // 완료형과 같이, +1로 목표를 채우면 다음 습관으로 넘어간다
+                    onPlusOne(h.id)
+                    if (amount + 100 >= target) index++
+                }
                 else -> PillButton("▶ 타이머", Sun, Ink, Modifier.fillMaxWidth()) { onTimer(h.id) }
             }
             PillButton(if (state.isDone) "다음" else "건너가기", Color.White, Ink, Modifier.fillMaxWidth()) { index++ }
